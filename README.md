@@ -39,6 +39,13 @@ Mở ở thanh trái Socin Studio → **Socin Code** (`/code.html`). Chọn mộ
 - Model: dùng chung nút Model của Studio (AI Socin hoặc Ollama trên máy, lời nhắc riêng cho lập trình). Dữ liệu ở `<workspace>/socin-studio/code*.json`, bản lưu hoàn tác ở `code-snaps/`.
 - Test: `node codetest.js`.
 
+### Vai trò model: Claude điều phối, model trên máy làm thư ký, lõi khác làm thợ phụ
+- **Điều phối** (mặc định AI Socin, tức Claude do admin cài; dự phòng Gemini rồi model trên máy): hiểu yêu cầu, sửa mã nhiều bước, quyết định giao việc.
+- **Thư ký** (Ollama trên máy, miễn phí): tóm tắt phần lịch sử cũ trước khi gửi cho Điều phối (đỡ token, màn hình vẫn giữ đủ lịch sử), ghi **nhật ký dự án** (xong / dở / rủi ro) ở `<workspace>/socin-studio/journal/` để đọc được cả khi mất mạng.
+- **Thợ phụ**: Gemini (khoá Google AI Studio riêng, có gói miễn phí), [jcode](https://github.com/1jehuang/jcode) (MIT), [Codex](https://github.com/openai/codex) (Apache-2.0, cần đăng nhập ChatGPT hoặc khoá API của chính người dùng), model trên máy. Điều phối gọi lệnh `delegate_task` để giao việc trọn gói; luôn hỏi người dùng trước. jcode/Codex tự sửa file trong thư mục dự án (`jcode run --json`, `codex exec -o`), xong báo file đổi theo git; Gemini/model trên máy chỉ trả mã đề xuất.
+- **Mất mạng:** kiểm tra mạng 15 giây một lần và ngay khi AI Socin rớt; mọi vai chuyển sang model trên máy, jcode tự dùng Ollama, Codex chỉ chạy nếu bật `--oss`. Có mạng lại thì quay về như cũ.
+- Cài đặt ở nút **Model** trong Socin Code → **Vai trò model** (chọn lõi cho từng vai, khoá Gemini, sổ token 7 ngày). Dữ liệu: `roles.json`, `roles-keys.json` (mode 600), `roles-usage.json`. Mã: `public/rolecore.js` (hàm thuần), `socinroles.js` (`/api/roles/*`). Test: `node rolestest.js`.
+
 ### Flow và Agent (Socin Studio)
 - Menu **Flow**: thiết kế luồng công việc kéo thả, khối tròn nối đường chấm. Bước: Bắt đầu (chạy tay hoặc hằng ngày lúc HH:MM), Hỏi AI, Agent, Lệnh / app (mọi lệnh Socin Studio, Socin, MCP), Điều kiện (chứa chữ hoặc hỏi AI Có/Không), Chờ duyệt, Kết quả. Bấm ＋ cạnh một bước để thêm và nối bước tiếp. Biến `{{input}}` và `{{Tên bước}}`. Có 3 mẫu và nút "AI thiết kế" từ mô tả.
 - Menu **Agent**: tên, vai trò, hướng dẫn, model (Tự động / AI Socin / Trên máy), mức quyền, lệnh được phép, dự án làm ngữ cảnh, flow được chạy. "AI tạo agent" từ mô tả nhu cầu. Kéo agent và kết nối (Socin Studio, Socin, máy chủ MCP) từ cột trái lên flow; thả kết nối lên bước Agent để cho agent dùng.
