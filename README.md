@@ -18,6 +18,14 @@ Socin Studio là trung tâm điều khiển của hệ sinh thái Socin, chạy 
 - **Không giữ bí mật trong `.env`.** Khoá AI của doanh nghiệp nằm trong admin Socin; khoá trên máy lưu ở thư mục làm việc với quyền chỉ chủ máy đọc (mode 600) và không bao giờ trả về trình duyệt.
 - **Không cần cài thư viện.** Chỉ dùng thư viện có sẵn của Node.
 
+## Dự án, luồng, định kỳ (ngữ cảnh kiểu Claude)
+- **Dự án** có Hướng dẫn, Trí nhớ (AI tự ghi, bạn sửa được), Tệp (PDF, Word, PowerPoint, trang web; cắt đoạn cha-con, nhúng trên máy bằng Ollama, tìm kiếm lai từ khoá + ngữ nghĩa, trích nguồn), Artifacts (tài liệu, trang HTML, mã có phiên bản, xem trước, so khác biệt, khôi phục). Chat, luồng, Socin Code và Agent đều nạp ngữ cảnh gọn này (2.400 ký tự cho Qwen 4B).
+- **Luồng:** việc lớn chạy song song ở server, trạng thái đang làm / chờ bạn / xong / lỗi, kết quả báo về khung chính, tin nhắn mới tự nhận diện thuộc luồng nào.
+- **Định kỳ:** hằng ngày, hằng tuần, mỗi giờ, mỗi N phút, cron cho một yêu cầu, flow hoặc agent; mỗi lần chạy là một luồng.
+- **Agent trong chat:** `create_agent` tạo bằng lời (quyền không vượt quyền khung chat), `@tên agent` để gọi, trợ lý tự gọi `ask_agent`; lệnh lớn của agent hiện thẻ Cho phép ngay trong chat.
+- **Skill & MCP:** màn thư viện skill và lệnh MCP theo từng sản phẩm Socin, bật tắt từng mục; lệnh tắt không đưa cho trợ lý.
+- Chi tiết thiết kế: [docs/socin-studio/ngu-canh-du-an.md](docs/socin-studio/ngu-canh-du-an.md). Mã: `socinproject.js`, `socinthreads.js`, `docextract.js`, `public/projcore.js`, `public/projui.js`. Test: `node projtest.js`.
+
 ## Socin Code (lập trình kiểu Claude Code)
 
 Mở ở thanh trái Socin Studio → **Socin Code** (`/code.html`). Chọn một thư mục dự án (hoặc clone repo GitHub), rồi giao việc bằng lời: agent đọc mã, tìm, sửa file, chạy lệnh terminal, dùng git, ghi kế hoạch.
@@ -31,8 +39,8 @@ Mở ở thanh trái Socin Studio → **Socin Code** (`/code.html`). Chọn mộ
 - Test: `node codetest.js`.
 
 ### Flow và Agent (Socin Studio)
-- Menu **Flow**: thiết kế luồng công việc kéo thả, khối tròn nối đường chấm. Bước: Bắt đầu (chạy tay hoặc hằng ngày lúc HH:MM), Hỏi AI, Agent, Lệnh / app (mọi lệnh S Hub, Socin, MCP), Điều kiện (chứa chữ hoặc hỏi AI Có/Không), Chờ duyệt, Kết quả. Bấm ＋ cạnh một bước để thêm và nối bước tiếp. Biến `{{input}}` và `{{Tên bước}}`. Có 3 mẫu và nút "AI thiết kế" từ mô tả.
-- Menu **Agent**: tên, vai trò, hướng dẫn, model (Tự động / AI Socin / Trên máy), mức quyền, lệnh được phép, dự án làm ngữ cảnh, flow được chạy. "AI tạo agent" từ mô tả nhu cầu. Kéo agent và kết nối (S Hub, Socin, máy chủ MCP) từ cột trái lên flow; thả kết nối lên bước Agent để cho agent dùng.
+- Menu **Flow**: thiết kế luồng công việc kéo thả, khối tròn nối đường chấm. Bước: Bắt đầu (chạy tay hoặc hằng ngày lúc HH:MM), Hỏi AI, Agent, Lệnh / app (mọi lệnh Socin Studio, Socin, MCP), Điều kiện (chứa chữ hoặc hỏi AI Có/Không), Chờ duyệt, Kết quả. Bấm ＋ cạnh một bước để thêm và nối bước tiếp. Biến `{{input}}` và `{{Tên bước}}`. Có 3 mẫu và nút "AI thiết kế" từ mô tả.
+- Menu **Agent**: tên, vai trò, hướng dẫn, model (Tự động / AI Socin / Trên máy), mức quyền, lệnh được phép, dự án làm ngữ cảnh, flow được chạy. "AI tạo agent" từ mô tả nhu cầu. Kéo agent và kết nối (Socin Studio, Socin, máy chủ MCP) từ cột trái lên flow; thả kết nối lên bước Agent để cho agent dùng.
 - An toàn: lệnh thay đổi lớn (`files`, `paid`) trong flow hay agent luôn dừng chờ bấm Cho phép; bước Chờ duyệt dừng chờ Duyệt / Từ chối. Quyền của flow/agent không vượt mức đã đặt.
 - Trợ lý chat (và AI khác qua cổng MCP) có thêm lệnh `list_flows`, `run_flow`, `list_agents`, `ask_agent`.
 - Dữ liệu ở `<workspace>/socin-studio/flows/`, `agents.json`, `runs.json`. Mã: `socinflow.js`, `public/flowcore.js`, `public/flowui.*`. Test: `node flowtest.js`.
@@ -72,7 +80,7 @@ Lần đầu mở, chọn một trong hai:
 
 - **Cuộc trò chuyện:** tìm, ghim, đổi tên, xoá. Gõ `/` để chọn lệnh, nút **Lệnh** xem mọi lệnh theo nhóm. Mỗi lệnh trợ lý chạy hiện thành một khối, bấm vào để xem tham số và kết quả.
 - **Xin phép trước việc lớn:** triển khai VPS, sao lưu, tạo bài nháp Socin, lệnh MCP có thể phá huỷ đều hiện thẻ để bạn đồng ý. Ô **Quyền**: Chỉ xem / Xem và thao tác / Đầy đủ.
-- **Dự án và ngữ cảnh:** mỗi dự án có hướng dẫn cho trợ lý và tài liệu (dán chữ hoặc chọn file .txt/.md). Cuộc trò chuyện trong dự án luôn gửi kèm ngữ cảnh đó; nút **Ngữ cảnh** cho xem đúng những gì trợ lý nhận.
+- **Dự án và ngữ cảnh:** mỗi dự án có hướng dẫn, trí nhớ, tệp và artifacts (xem mục bên trên). Cuộc trò chuyện trong dự án luôn gửi kèm ngữ cảnh gọn; nút **Ngữ cảnh** cho xem đúng những gì trợ lý nhận.
 - **Mở ứng dụng ngay cạnh chat:** công cụ mở từ chat hiện ở khung bên.
 - **Đính kèm ảnh** vào câu hỏi.
 
@@ -156,6 +164,8 @@ Cấu trúc chính:
 | `public/aicore.js` | Lõi trợ lý dùng chung cho trình duyệt và Node |
 | `public/chat.*` | Giao diện Socin Studio |
 | `public/apps.html` | Trang Ứng dụng |
+| `socinproject.js`, `socinthreads.js`, `docextract.js`, `public/projcore.js`, `public/projui.js` | Dự án (hướng dẫn, trí nhớ, tệp, artifacts), luồng, định kỳ, nạp tài liệu |
+| `socinflow.js`, `public/flowcore.js`, `public/flowui.*` | Flow và Agent |
 | `vps*.js`, `github.js`, `files.js`, `claude.js`, `creator.js`, `remote.js`, `zoom.js` | Từng công cụ |
 
 Thêm tính năng cho trợ lý: thêm lệnh vào mảng `TOOLS` trong `socinai.js`. Lệnh tự có trong chat, bộ hiểu lệnh và cổng MCP. Xem [CONTRIBUTING.md](CONTRIBUTING.md).
