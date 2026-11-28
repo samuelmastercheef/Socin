@@ -4,6 +4,7 @@
 <link rel="icon" href="/brand/socin-icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/brand.css">
 <link rel="stylesheet" href="/chat.css">
+<link rel="stylesheet" href="/flowui.css">
 </head><body>
 <aside class="rail">
  <div class="brand"><img class="wm" src="/brand/socin-logo-dark.svg" alt="Socin"><span><b>Studio</b><small>Trợ lý Socin AI</small></span></div>
@@ -12,10 +13,15 @@
   <a data-view="chat" class="on"><span class="i">💬</span>Trò chuyện</a>
   <a href="/code.html" id="toCode"><span class="i">⌨️</span>Socin Code</a>
   <a data-view="projects"><span class="i">📁</span>Dự án</a>
+  <a data-view="flows"><span class="i">🔀</span>Flow</a>
+  <a data-view="agents"><span class="i">🤖</span>Agent</a>
+  <a data-view="schedules"><span class="i">⏰</span>Định kỳ</a>
   <a href="/apps.html" id="toApps"><span class="i">🧭</span>Ứng dụng</a>
   <a data-view="plugins"><span class="i">🧩</span>Plugin &amp; kết nối</a>
  </nav>
  <input id="chatSearch" class="rsearch" placeholder="Tìm cuộc trò chuyện" aria-label="Tìm cuộc trò chuyện">
+ <div class="rtitle" id="thrTitle" hidden>Luồng</div>
+ <ul class="chatlist thrlist" id="thrList" hidden></ul>
  <div class="rtitle" id="listTitle">Gần đây</div>
  <ul class="chatlist" id="chatList"></ul>
  <div class="acct" id="acct"></div>
@@ -24,19 +30,20 @@
 <main class="main">
  <header class="top">
   <div class="tt"><div class="crumb" id="crumb"></div><h1 id="title">Cuộc trò chuyện mới</h1></div>
-  <div class="topact"><span class="pill" id="engine" hidden></span><button class="ghost" id="ctxBtn" title="Ngữ cảnh của cuộc trò chuyện">Ngữ cảnh</button></div>
+  <div class="topact"><span class="pill" id="thrState" hidden></span><button class="ghost sm" id="thrStop" hidden>Dừng luồng</button><button class="ghost sm" id="thrBack" hidden>↩ Khung chính</button><span class="pill" id="engine" hidden></span><button class="ghost" id="artBtn" title="Artifacts của cuộc trò chuyện" hidden>Artifacts</button><button class="ghost" id="ctxBtn" title="Ngữ cảnh của cuộc trò chuyện">Ngữ cảnh</button></div>
  </header>
 
  <section class="view" id="v-chat">
   <div class="scroll" id="scroll"><div class="msgs" id="msgs"></div></div>
   <div class="composer-wrap">
    <div class="askcard" id="ask" hidden></div>
+   <div class="routehint" id="routeHint" hidden></div>
    <div class="composer" id="composer">
     <ul class="slash" id="slash" hidden></ul>
     <div class="pop" id="toolPop" hidden></div>
     <div class="pop modelpop" id="modelPop" hidden></div>
     <div class="thumbs" id="thumbs"></div>
-    <textarea id="input" rows="1" placeholder="Nhắn cho Socin AI, hoặc gõ / để chọn lệnh"></textarea>
+    <textarea id="input" rows="1" placeholder="Nhắn cho Socin AI, gõ / để chọn lệnh, @ để gọi agent"></textarea>
     <div class="crow">
      <label class="iconbtn" title="Đính kèm ảnh">＋<input type="file" id="file" accept="image/png,image/jpeg,image/webp" multiple hidden></label>
      <button class="ghost sm" id="toolsBtn">Lệnh</button>
@@ -53,6 +60,9 @@
 
  <section class="view" id="v-projects" hidden></section>
  <section class="view" id="v-plugins" hidden></section>
+ <section class="view" id="v-flows" hidden></section>
+ <section class="view" id="v-agents" hidden></section>
+ <section class="view" id="v-schedules" hidden></section>
 </main>
 
 <aside class="side" id="side" hidden>
@@ -75,5 +85,9 @@
 </dialog>
 
 <script src="/aicore.js"></script>
+<script src="/projcore.js"></script>
+<script src="/projui.js"></script>
+<script src="/flowcore.js"></script>
+<script src="/flowui.js"></script>
 <script src="/chat.js"></script>
 </body></html>
