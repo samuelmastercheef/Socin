@@ -21,11 +21,12 @@ const DEFAULT_APPS = [
   { id: 'creator', name: 'S Creator', icon: '🎬', type: 'internal', path: '/creator.html', desc: 'Tạo content, ảnh, video từ concept và đăng theo lịch qua Socin' },
   { id: 'zoom', name: 'S Zoom worker', icon: '🎥', type: 'internal', path: '/zoom.html', desc: 'Chạy zoom-worker cho Zoom giữ phòng của Socin ngay trên máy này' },
   { id: 'remote', name: 'S Remote', icon: '🖱', type: 'internal', path: '/remote.html', desc: 'Điều khiển máy Windows của bạn từ Mac này: bấm Kết nối là vào (RustDesk qua Tailscale)' },
+  { id: 'browser', name: 'Trình duyệt Socin', icon: '🌐', type: 'internal', path: '/browser.html', desc: 'Tiện ích Chrome/Edge: AI đọc trang, bấm, điền form, lấy dữ liệu ra CSV theo lời bạn' },
   { id: 'skills', name: 'Skill & MCP', icon: '🧩', type: 'internal', path: '/skills.html', desc: 'Thư viện skill và lệnh MCP theo từng sản phẩm Socin: xem, tìm, bật tắt' },
 ];
 const APPS = Array.isArray(cfg.apps) && cfg.apps.length ? [...cfg.apps] : [...DEFAULT_APPS];
 if (!APPS.some((a) => a.id === 'vps')) APPS.splice(2, 0, DEFAULT_APPS.find((a) => a.id === 'vps'));
-for (const id of ['github', 'files', 'claude', 'creator', 'zoom', 'remote', 'skills']) if (!APPS.some((a) => a.id === id)) { const i = APPS.findIndex((a) => a.id === 'vps'); APPS.splice(i >= 0 ? i + 1 : APPS.length, 0, DEFAULT_APPS.find((a) => a.id === id)); }
+for (const id of ['github', 'files', 'claude', 'creator', 'zoom', 'remote', 'browser', 'skills']) if (!APPS.some((a) => a.id === id)) { const i = APPS.findIndex((a) => a.id === 'vps'); APPS.splice(i >= 0 ? i + 1 : APPS.length, 0, DEFAULT_APPS.find((a) => a.id === id)); }
 const appById = (id) => APPS.find((a) => a.id === id);
 const WS = expand(cfg.workspace);
 const REPOS = path.join(WS, 'repos');
@@ -363,13 +364,17 @@ const threadHandle = require('./socinthreads')({ WS, json, body, ai: aiHandle, p
 // Nhập dự án từ AI khác (Claude, ChatGPT, Gemini, dán tay)
 const importHandle = require('./socinimport')({ json, ai: aiHandle, proj: projHandle, threads: threadHandle });
 const stationHandle = require('./station')({ WS, cfg, json, body, ai: aiHandle, code: codeHandle });
+// Tiện ích Socin trên Chrome/Edge (extension/socin-browser): ghép cặp, hỏi model, nhận việc từ chat/Agent/Flow/MCP
+const browserHandle = require('./socinbrowser')({ WS, json, body, ai: aiHandle });
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   // Chặn truy cập từ trang web lạ / DNS rebinding: chỉ nhận Host và Origin là local
   const hostOk = /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host || '');
   const origin = req.headers.origin;
-  const originOk = !origin || /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin);
-  if (!hostOk || (req.method !== 'GET' && !originOk)) return json(res, 403, { error: 'forbidden' });
+  // Tiện ích Socin (chrome-extension://) chỉ được gọi các đường /api/browser/ dành riêng và phải có khoá ghép cặp (socinbrowser.js kiểm tra).
+  const extOk = !!origin && /^(chrome|moz)-extension:\/\/[a-z0-9-]{10,64}$/i.test(origin) && browserHandle.extPath(u.pathname);
+  const originOk = !origin || /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin) || extOk;
+  if (!hostOk || (req.method !== 'GET' && !originOk) || (origin && /-extension:/.test(origin) && !extOk)) return json(res, 403, { error: 'forbidden' });
   try {
     if (await vpsHandle(req, res, u)) return;
     if (await ghHandle(req, res, u)) return;
@@ -382,6 +387,7 @@ const server = http.createServer(async (req, res) => {
     if (await flowHandle(req, res, u)) return;
     if (await codeHandle(req, res, u)) return;
     if (await stationHandle(req, res, u)) return;
+    if (await browserHandle(req, res, u)) return;
     if (await projHandle(req, res, u)) return;
     if (await threadHandle(req, res, u)) return;
     if (await importHandle(req, res, u)) return;
