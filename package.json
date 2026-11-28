@@ -1,0 +1,16 @@
+{
+  "name": "socin-studio",
+  "version": "1.0.0",
+  "description": "Socin Studio: trợ lý Socin AI chạy trên máy bạn, gọi nhanh các ứng dụng Socin bằng trò chuyện, kết nối nhiều AI qua MCP.",
+  "license": "AGPL-3.0-only",
+  "homepage": "https://socin.org",
+  "repository": { "type": "git", "url": "https://github.com/samuelmastercheef/Socin.git" },
+  "main": "server.js",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js",
+    "selftest": "node selftest.js",
+    "test": "node socinaitest.js && node newtest.js && node selftest.js && node creatortest.js && node buildhubtest.js && node remotetest.js && node zoomtest.js && node vpstest.js"
+  },
+  "optionalDependencies": { "playwright": "^1.48.0" }
+}
