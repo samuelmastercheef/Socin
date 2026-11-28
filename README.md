@@ -1,0 +1,139 @@
+<p align="center"><img src="public/brand/socin-icon.svg" width="96" alt="Socin"></p>
+
+<h1 align="center">Socin Studio</h1>
+
+<p align="center">Trợ lý <b>Socin AI</b> chạy ngay trên máy bạn: trò chuyện để mở ứng dụng, kiểm thử repo, triển khai VPS, điều khiển máy từ xa, và kết nối nhiều AI qua MCP.</p>
+
+<p align="center"><a href="LICENSE">AGPL-3.0</a> · Node 18+ · macOS, Windows, Linux · <a href="https://socin.org">socin.org</a></p>
+
+<p align="center"><img src="docs/screenshot.png" width="860" alt="Socin Studio"></p>
+
+---
+
+## Socin Studio là gì
+
+Socin Studio là trung tâm điều khiển của hệ sinh thái Socin, chạy trên máy tính của bạn tại `http://127.0.0.1:4777`. Màn chính là **cuộc trò chuyện với trợ lý Socin AI**: bạn gõ "mở S VPS", "triển khai bản mới lên máy chủ", "kiểm thử repo này"… và trợ lý gọi đúng công cụ, cho bạn xem từng lệnh nó chạy. Trang **Ứng dụng** liệt kê mọi công cụ để mở bằng tay.
+
+- **Chạy offline được.** Không đăng nhập, không có mạng vẫn dùng được với model AI trên máy (Ollama) hoặc bộ hiểu lệnh có sẵn.
+- **Không giữ bí mật trong `.env`.** Khoá AI của doanh nghiệp nằm trong admin Socin; khoá trên máy lưu ở thư mục làm việc với quyền chỉ chủ máy đọc (mode 600) và không bao giờ trả về trình duyệt.
+- **Không cần cài thư viện.** Chỉ dùng thư viện có sẵn của Node.
+
+## Cài đặt và chạy
+
+Cần **Node 18+** và **git**.
+
+```bash
+git clone https://github.com/samuelmastercheef/Socin.git
+cd Socin
+cp config.example.json config.json   # tuỳ chọn, xem phần Cấu hình
+npm start
+```
+
+Mở **http://127.0.0.1:4777**. Trên macOS có thể bấm đúp `start.command`, trên Windows bấm đúp `start-windows.cmd`. Cổng 4777 bận thì Socin Studio tự thử cổng kế tiếp.
+
+Cập nhật: `git pull` rồi chạy lại.
+
+Lần đầu mở, chọn một trong hai:
+
+- **Đăng nhập Socin:** nhập địa chỉ Socin (ví dụ `https://app.socin.org`) và **khoá S Creator** (Socin → Nội dung & Đăng bài → Khoá S Creator). Có AI Socin, lệnh Socin (tài khoản mạng xã hội, bài nháp, máy từ xa) và kho plugin mới nhất.
+- **Dùng offline:** dùng model trên máy và các công cụ cục bộ.
+
+## Trò chuyện với Socin AI
+
+- **Cuộc trò chuyện:** tìm, ghim, đổi tên, xoá. Gõ `/` để chọn lệnh, nút **Lệnh** xem mọi lệnh theo nhóm. Mỗi lệnh trợ lý chạy hiện thành một khối, bấm vào để xem tham số và kết quả.
+- **Xin phép trước việc lớn:** triển khai VPS, sao lưu, tạo bài nháp Socin, lệnh MCP có thể phá huỷ đều hiện thẻ để bạn đồng ý. Ô **Quyền**: Chỉ xem / Xem và thao tác / Đầy đủ.
+- **Dự án và ngữ cảnh:** mỗi dự án có hướng dẫn cho trợ lý và tài liệu (dán chữ hoặc chọn file .txt/.md). Cuộc trò chuyện trong dự án luôn gửi kèm ngữ cảnh đó; nút **Ngữ cảnh** cho xem đúng những gì trợ lý nhận.
+- **Mở ứng dụng ngay cạnh chat:** công cụ mở từ chat hiện ở khung bên.
+- **Đính kèm ảnh** vào câu hỏi.
+
+### Chọn model
+
+Nút **Model** dưới khung chat có ba chế độ:
+
+| Chế độ | Dùng gì |
+|---|---|
+| Tự động | AI Socin khi có mạng và đã đăng nhập, mất mạng thì dùng model trên máy |
+| Chỉ AI Socin | Nhà cung cấp mà admin doanh nghiệp đã chọn trong Socin (Claude, Gemini hoặc OpenAI) |
+| Chỉ trên máy | Ollama, mặc định **Qwen3.5 4B** (tải khoảng 3,4 GB, dùng khoảng 6 GB RAM) |
+
+Lần đầu dùng model trên máy: bấm **Cài Ollama** (Homebrew trên macOS, không có thì mở trang tải), rồi **Đồng ý tải** model. Không có model nào thì vẫn có bộ hiểu lệnh ("mở S VPS", "bật zoom worker", `/vps_servers`…).
+
+## Plugin và MCP
+
+**Socin Studio gọi AI khác.** Trang **Plugin & kết nối** có kho plugin Socin (S Draw, Blender, Figma, GitHub, Playwright, Context7, Thư mục, Bộ nhớ, Đọc trang web…; khi offline dùng bản có sẵn) và danh sách máy chủ MCP đã kết nối (bật, tắt, thử, gỡ; thêm máy chủ HTTP hoặc stdio). S Draw được tự dò khi bật "Cho AI kết nối". Mã khoá máy chủ MCP lưu trên máy, không trả về trình duyệt.
+
+**AI khác gọi Socin Studio.** Cổng MCP (mặc định tắt) cho Claude Desktop, Cursor, Claude Code, Windsurf, VS Code dùng các công cụ Socin:
+
+- HTTP: `http://127.0.0.1:<cổng>/mcp` với `Authorization: Bearer <mã>` (mã tạo trong trang Plugin & kết nối).
+- stdio: `node mcp-stdio.js`, hoặc bấm **Thêm vào Claude Desktop** (file cấu hình không chứa mã khoá).
+- Ba mức quyền: chỉ xem, xem và thao tác, đầy đủ.
+
+## Công cụ đi kèm
+
+| Công cụ | Làm gì |
+|---|---|
+| **S Test Hub** | Lint, build, test, quét bảo mật và kiểm tra giao diện cho repo GitHub; lịch sử và thống kê |
+| **S Build Hub** | Mở app S Build Hub (dựng bản Mac, Windows, Android, iOS) nếu đã cài trên máy; tự tìm và khởi động |
+| **S VPS** | Thêm máy chủ qua SSH key, triển khai repo GitHub (PM2, Docker Compose, systemd), tự cập nhật bằng cron, dọn rác, sao lưu và khôi phục, Docker, PM2, systemd, cổng, dung lượng |
+| **S GitHub** | Liệt kê, tạo, chuyển Public/Private, lưu trữ, xoá repo (bắt gõ lại tên), thống kê |
+| **Kho file** | File tải về theo danh mục (sao lưu VPS, báo cáo, bản build…), ghi chú, tìm kiếm |
+| **S Claude** | Workflow agent cho Claude Code (`claude -p`), dọn cache, xem plugin, MCP, dự án |
+| **S Creator** | Concept → ý tưởng → kịch bản → ảnh → video → lịch đăng; đẩy bài nháp sang Socin ([chi tiết](docs/creator-socin.md)) |
+| **S Remote** | Điều khiển máy Windows từ máy này qua RustDesk và Tailscale; tạo bộ cài một chạm cho máy Windows |
+| **S Zoom worker** | Chạy worker Zoom giữ phòng của Socin trên máy này (dành cho admin Socin) |
+
+### Ghi chú theo công cụ
+
+- **S VPS:** máy này phải SSH được vào VPS bằng key. Repo private dùng "Deploy key" (chỉ đọc). Bản cập nhật build lỗi thì tự về bản cũ. Có thể gửi kết quả qua Telegram.
+- **S Creator:** giọng đọc dùng CIT Voice Studio nếu có (cổng 8001), không có thì dùng `say` của macOS; video ghép bằng ffmpeg.
+- **S Remote:** cần đăng nhập Socin (khoá của admin hoặc chủ doanh nghiệp). Mật khẩu RustDesk không đi qua Socin Studio hay Socin.
+- **S Zoom worker:** lấy khoá worker từ Socin theo tài khoản admin, hoặc dán khoá worker. Mỗi bot là một Chrome riêng (khoảng 400–700 MB RAM).
+
+## Cấu hình
+
+`config.json` (sao từ `config.example.json`, không đưa lên git):
+
+| Khoá | Mặc định | Ý nghĩa |
+|---|---|---|
+| `port` | `4777` | Cổng chạy |
+| `workspace` | `~/TestHubWorkspace` | Thư mục làm việc: repo, báo cáo, dữ liệu chat (`socin-studio/`), khoá trên máy |
+| `githubToken` | trống | Token GitHub cho S Test Hub, S GitHub; có thể dùng `gh auth login` hoặc biến môi trường `GITHUB_TOKEN` thay vì ghi vào file |
+| `owner` | trống | Tài khoản/tổ chức GitHub mặc định |
+| `apps` | danh sách có sẵn | Thêm công cụ của bạn: `type` là `internal` (trang trong Socin Studio), `web` (nhúng một địa chỉ) hoặc `launch` (chạy lệnh, ví dụ `open -a "Tên App"`) |
+| `fileSources` | `~/SocinBuilds/_out` | Thư mục ngoài (chỉ đọc) hiện trong Kho file |
+
+## Bảo mật
+
+- Socin Studio chỉ nghe ở `127.0.0.1` và chặn yêu cầu từ trang web khác (kiểm tra Origin). Nó có quyền vào máy chủ và khoá của bạn, nên **đừng mở cổng ra Internet**. Cần dùng từ xa thì đi qua đường hầm SSH hoặc Tailscale.
+- Cổng MCP mặc định tắt và cần mã Bearer.
+- Lệnh thay đổi lớn luôn hỏi trước.
+- Báo lỗ hổng: xem [SECURITY.md](SECURITY.md).
+
+## Phát triển
+
+```bash
+npm test   # toàn bộ test, không cần mạng: Socin, MCP, Ollama, GitHub, VPS đều giả lập
+```
+
+Cấu trúc chính:
+
+| File | Vai trò |
+|---|---|
+| `server.js` | Máy chủ HTTP, danh sách ứng dụng, S Test Hub, S Build Hub |
+| `socinai.js` | Trợ lý Socin AI: sổ lệnh, model (AI Socin, Ollama), lưu trò chuyện và dự án, cổng MCP |
+| `mcpclient.js` | Gọi máy chủ MCP khác (Streamable HTTP, SSE, stdio) |
+| `mcp-stdio.js` | Cầu nối stdio cho Claude Desktop |
+| `public/aicore.js` | Lõi trợ lý dùng chung cho trình duyệt và Node |
+| `public/chat.*` | Giao diện Socin Studio |
+| `public/apps.html` | Trang Ứng dụng |
+| `vps*.js`, `github.js`, `files.js`, `claude.js`, `creator.js`, `remote.js`, `zoom.js` | Từng công cụ |
+
+Thêm tính năng cho trợ lý: thêm lệnh vào mảng `TOOLS` trong `socinai.js`. Lệnh tự có trong chat, bộ hiểu lệnh và cổng MCP. Xem [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Giấy phép
+
+[GNU AGPL-3.0](LICENSE). Đóng góp cần đồng ý [CLA](CLA.md). "Socin", "Socin Studio" và logo là nhãn hiệu của Socin.
+
+---
+
+*English summary: Socin Studio is a local-first assistant for the Socin ecosystem. It runs on your machine (Node 18+, no dependencies), lets you operate Socin tools by chatting, works offline with Ollama (Qwen3.5 4B by default) or with your organisation's AI through a Socin account, and speaks MCP in both directions. Run `npm start` and open http://127.0.0.1:4777. Licensed under AGPL-3.0.*
