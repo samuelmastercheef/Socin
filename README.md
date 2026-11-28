@@ -45,6 +45,17 @@ Mở ở thanh trái Socin Studio → **Socin Code** (`/code.html`). Chọn mộ
 - Trợ lý chat (và AI khác qua cổng MCP) có thêm lệnh `list_flows`, `run_flow`, `list_agents`, `ask_agent`.
 - Dữ liệu ở `<workspace>/socin-studio/flows/`, `agents.json`, `runs.json`. Mã: `socinflow.js`, `public/flowcore.js`, `public/flowui.*`. Test: `node flowtest.js`.
 
+
+## Máy trạm (chat với Studio này từ máy khác)
+
+Mở thanh trái → **Máy trạm** (`/station.html`). Máy này thành máy trạm: từ laptop, điện thoại, trình duyệt khác, đăng nhập Socin (app.socin.org/station) rồi chat với Studio ở đây, giống Claude Code Remote.
+
+- **Kết nối ra ngoài, không mở cổng:** Studio giữ một luồng SSE tới Socin để nhận việc và POST kết quả lên; mất mạng tự nối lại (lùi dần tới 60 giây, phát hiện treo sau 75 giây).
+- **Chạy ở máy trạm:** vòng lặp model ↔ lệnh (AI Socin hoặc Ollama ở máy này), lệnh S Hub/Socin/MCP, Flow, Agent, Socin Code (chọn thư mục dự án đã thêm trong Socin Code). File và kết quả đầy đủ ở lại máy này; Socin chỉ nhận chữ trả lời và tóm tắt lệnh.
+- **Ghép cặp một lần:** đã đăng nhập Socin thì bấm **Bật máy trạm**; chưa thì tạo mã ở Socin → Máy trạm và nhập vào đây. Khoá máy trạm (`sts_…`) lưu ở `<workspace>/socin-studio/station.json` (mode 600), tách khỏi khoá S Creator. **Gỡ ghép cặp** thu hồi khoá trên Socin.
+- **An toàn:** đặt quyền tối đa cho máy khác (Chỉ xem / Xem và thao tác / Đầy đủ), bật/tắt Socin Code cho máy khác. Lệnh `files`/`paid`, sửa file, chạy lệnh, commit luôn gửi thẻ **Cho phép** về máy đang chat (15 phút không trả lời thì từ chối). Trang Máy trạm có nhật ký việc được giao và nút Dừng.
+- Mã: `station.js`, `public/station.html`, `public/stationui.js`. Cần máy chủ Socin bản 0.168.0 trở lên. Test: `node stationtest.js`.
+
 ## Cài đặt và chạy
 
 Cần **Node 18+** và **git**.
