@@ -94,6 +94,7 @@ Lần đầu mở, chọn một trong hai:
 
 ## Trò chuyện với Socin AI
 
+- **Bố cục gọn kiểu Claude:** thanh trái tối giản dùng chung (Trò chuyện, Dự án, Socin Code; các công cụ khác gom vào nhóm **Công cụ**, thu gọn được), khung chat ở giữa, ô nhập ở dưới. Trò chuyện trong dự án có **cột dự án bên phải**: luồng kèm trạng thái, các cuộc trò chuyện, tóm tắt kiến thức. Socin Code có thanh kế hoạch trên ô nhập. Mã: `public/studionav.js`, `public/studio.css`.
 - **Cuộc trò chuyện:** tìm, ghim, đổi tên, xoá. Gõ `/` để chọn lệnh, nút **Lệnh** xem mọi lệnh theo nhóm. Mỗi lệnh trợ lý chạy hiện thành một khối, bấm vào để xem tham số và kết quả.
 - **Xin phép trước việc lớn:** triển khai VPS, sao lưu, tạo bài nháp Socin, lệnh MCP có thể phá huỷ đều hiện thẻ để bạn đồng ý. Ô **Quyền**: Chỉ xem / Xem và thao tác / Đầy đủ.
 - **Dự án và ngữ cảnh:** mỗi dự án có hướng dẫn, trí nhớ, tệp và artifacts (xem mục bên trên). Cuộc trò chuyện trong dự án luôn gửi kèm ngữ cảnh gọn; nút **Ngữ cảnh** cho xem đúng những gì trợ lý nhận.
