@@ -23,6 +23,7 @@ Socin Studio là trung tâm điều khiển của hệ sinh thái Socin, chạy 
 - **Luồng:** việc lớn chạy song song ở server, trạng thái đang làm / chờ bạn / xong / lỗi, kết quả báo về khung chính, tin nhắn mới tự nhận diện thuộc luồng nào.
 - **Định kỳ:** hằng ngày, hằng tuần, mỗi giờ, mỗi N phút, cron cho một yêu cầu, flow hoặc agent; mỗi lần chạy là một luồng.
 - **Agent trong chat:** `create_agent` tạo bằng lời (quyền không vượt quyền khung chat), `@tên agent` để gọi, trợ lý tự gọi `ask_agent`; lệnh lớn của agent hiện thẻ Cho phép ngay trong chat.
+- **Nhập từ AI khác:** Dự án → 📥 Nhập từ AI khác, đọc file xuất của Claude, ChatGPT, Gemini (Takeout) hoặc dán tay; xem trước, chọn mục, ẩn khoá/mật khẩu, rồi thành dự án Socin (hướng dẫn, tệp, trí nhớ, luồng). Mã: `importcore.js`, `socinimport.js`. Test: `node importtest.js`.
 - **Skill & MCP:** màn thư viện skill và lệnh MCP theo từng sản phẩm Socin, bật tắt từng mục; lệnh tắt không đưa cho trợ lý.
 - Chi tiết thiết kế: [docs/socin-studio/ngu-canh-du-an.md](docs/socin-studio/ngu-canh-du-an.md). Mã: `socinproject.js`, `socinthreads.js`, `docextract.js`, `public/projcore.js`, `public/projui.js`. Test: `node projtest.js`.
 
