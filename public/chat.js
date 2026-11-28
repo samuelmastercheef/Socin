@@ -12,6 +12,8 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
 
 const S = { chats: [], currentId: null, projects: [], projectId: store.get('sc.project', null), busy: false, running: null, mode: store.get('sc.mode', 'edit'), llm: null, account: { linked: false }, tools: [], apps: [], images: [], view: 'chat', engine: null, filter: '', agents: [], threads: [], threadId: null, thread: null, artTab: 'view' };
 const MODE_LABEL = { auto: 'Tự động', socin: 'AI Socin', local: 'Trên máy' };
+const SEND_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+const STOP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>';
 const FIRST_ARG = { open_app: 'id', run_tests: 'repo', vps_status: 'server', vps_logs: 'server', vps_backup: 'server', remote_connect: 'target', list_repos: 'q', files_list: 'q', creator_projects: 'q', test_reports: 'repo' };
 const current = () => S.chats.find((c) => c.id === S.currentId) || null;
 const project = (id) => S.projects.find((p) => p.id === id) || null;
@@ -59,11 +61,101 @@ async function refreshLlm() { try { S.llm = await api('GET', '/api/ai/llm'); } c
 function renderThreads() {
   const pid = S.projectId;
   const list = S.threads.filter((t) => (t.status === 'working' || t.status === 'waiting' || Date.now() - t.updatedAt < 36 * 3600e3) && (!pid || !t.projectId || t.projectId === pid)).slice(0, 8);
+  const pp = paneProject(); if (paneOn() && S.view === 'chat' && (pp || S.threads.length)) { for (let i = list.length - 1; i >= 0; i--) if (!pp || list[i].projectId === pp.id) list.splice(i, 1); }
   $('thrTitle').hidden = $('thrList').hidden = !list.length;
   const busy = S.threads.filter((t) => t.status === 'working').length, wait = S.threads.filter((t) => t.status === 'waiting').length;
   $('thrTitle').textContent = `Luồng${busy ? ' · ' + busy + ' đang làm' : ''}${wait ? ' · ' + wait + ' chờ bạn' : ''}`;
+  renderPane();
   $('thrList').innerHTML = list.map((t) => `<li data-t="${esc(t.id)}" class="${t.id === S.threadId && S.view === 'chat' ? 'on' : ''}"><span class="ci" title="${esc(t.title)} · ${esc(PC.THREAD_STATUS[t.status])}"><span class="st st-${t.status}">${UI.ST_ICON[t.status]}</span>${t.via === 'định kỳ' ? '⏰ ' : ''}${esc(t.title)}</span></li>`).join('');
 }
+// ---------- cột dự án bên phải (như Claude): luồng, trò chuyện, kiến thức của dự án đang mở ----------
+const paneOn = () => store.get('sc.pjpane', true);
+function paneProject() { if (S.view !== 'chat') return null; const t = S.threadId ? (S.thread || threadOf(S.threadId)) : null; const c = current(); return project(t ? t.projectId : c ? c.projectId : S.projectId); }
+const ST_LABEL = { working: 'Đang chạy', waiting: 'Đang chờ bạn', done: 'Xong', failed: 'Lỗi', stopped: 'Đã dừng', idle: 'Chưa chạy' };
+function paneThreads(p) { return S.threads.filter((t) => !p || t.projectId === p.id).sort((a, b) => (b.status === 'waiting') - (a.status === 'waiting') || (b.status === 'working') - (a.status === 'working') || b.updatedAt - a.updatedAt).slice(0, 40); }
+function renderPane() {
+  const p = paneProject(); const pane = $('pjpane');
+  const show = S.view === 'chat' && (p || S.threads.length);
+  $('ppBtn').hidden = !show; $('ppBtn').textContent = p ? 'Dự án' : 'Luồng'; $('ppBtn').classList.toggle('on', !!show && paneOn());
+  pane.hidden = !show || !paneOn(); if (pane.hidden) return;
+  // luồng đang mở to ở khung chính thì không mở thêm ở cột phải
+  if (S.dock && S.dock === S.threadId) S.dock = null;
+  $('ppName').textContent = p ? `${p.icon} ${p.name}` : 'Luồng';
+  const ths = paneThreads(p);
+  const n = (st) => S.threads.filter((t) => (!p || t.projectId === p.id) && t.status === st).length;
+  const strip = `<div class="ppstrip">${[['working', n('working')], ['waiting', n('waiting')], ['done', n('done')], ['failed', n('failed')]].filter((x) => x[1]).map(([st, k]) => `<span class="stc st-${st}"><i></i>${k} ${ST_LABEL[st].toLowerCase()}</span>`).join('') }</div>`;
+  pane.classList.toggle('docked', !!S.dock);
+  if (S.dock) return renderDock(p, '');
+  const chs = p ? S.chats.filter((c) => c.projectId === p.id).slice(0, 30) : [];
+  const curC = S.threadId ? null : S.currentId;
+  $('ppBody').innerHTML = `<div class="ppact"><button class="ghost sm${S.draftThread ? ' on' : ''}" id="ppThread" title="Mở một cuộc trò chuyện riêng chạy song song">＋ Luồng mới</button>${p ? '<button class="ghost sm" id="ppChat">＋ Trò chuyện</button>' : ''}</div>${strip}
+    <div class="pptitle">Luồng <span class="mut">· bấm để chat song song bên này</span></div>
+    <ul class="pplist">${ths.map((t) => `<li data-t="${esc(t.id)}" class="row-${t.status}${t.id === S.threadId ? ' on' : ''}"><span class="sd sd-${t.status}" title="${esc(ST_LABEL[t.status])}"></span><span class="pt"><b>${t.via === 'định kỳ' ? '⏰ ' : ''}${esc(t.title)}</b><small><em class="stt st-${t.status}">${esc(ST_LABEL[t.status])}</em>${t.queued ? ' · xếp hàng' : ''} · ${UI.ago(t.updatedAt)}</small></span></li>`).join('') || '<li class="empty">Chưa có luồng. Bấm “Luồng mới” hoặc nhờ trợ lý mở luồng cho việc lớn.</li>'}</ul>
+    ${p ? `<div class="pptitle">Trò chuyện</div>
+    <ul class="pplist">${chs.map((c) => `<li data-c="${esc(c.id)}" class="${c.id === curC ? 'on' : ''}"><span class="sd sd-chat"></span><span class="pt"><b>${esc(c.title)}</b><small>${UI.ago(c.updatedAt || Date.now())}</small></span></li>`).join('') || '<li class="empty">Chưa có.</li>'}</ul>
+    <div class="pptitle">Kiến thức dự án</div>
+    <ul class="ppkn" id="ppKn"><li>Hướng dẫn<span>${p.instructions ? p.instructions.length + ' ký tự' : 'chưa có'}</span></li><li>Trí nhớ<span>${p.memory.length}</span></li><li>Tệp<span>${p.files.length}</span></li><li>Artifacts<span>${p.artifacts.length}</span></li></ul>` : ''}`;
+  const q = (sel) => $('ppBody').querySelectorAll(sel);
+  q('[data-t]').forEach((li) => { li.onclick = () => (li.dataset.t === S.threadId ? null : dockThread(li.dataset.t)); });
+  q('[data-c]').forEach((li) => { li.onclick = () => { if (!S.busy || li.dataset.c === S.currentId) openChat(li.dataset.c); }; });
+  if ($('ppKn')) $('ppKn').onclick = () => go('projects', p.id);
+  if ($('ppChat')) $('ppChat').onclick = () => newChat(p.id);
+  $('ppThread').onclick = () => newThread(p ? p.id : S.projectId);
+}
+// ---------- chat luồng song song ở cột phải: khung chính vẫn trò chuyện bình thường ----------
+function closeDock() { S.dock = null; S.dockThread = null; renderPane(); }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.dock && document.activeElement && document.activeElement.id === 'ppInput') closeDock(); });
+let dockSig = '';
+async function dockThread(id) { S.dock = id; S.dockThread = null; dockSig = ''; renderPane(); await loadDock(); }
+async function loadDock() {
+  if (!S.dock) return;
+  try { S.dockThread = (await api('GET', '/api/threads/get?id=' + encodeURIComponent(S.dock))).thread; } catch { S.dock = null; S.dockThread = null; }
+  renderPane();
+}
+function renderDock(p, strip) {
+  const brief = threadOf(S.dock); const th = S.dockThread;
+  const sig = brief ? brief.status + brief.updatedAt : '';
+  if (th && sig && sig !== dockSig && sig !== th.status + th.updatedAt) { dockSig = sig; loadDock(); }
+  const t = th || brief; if (!t) { S.dock = null; return renderPane(); }
+  const scroller = $('ppMsgs'); const atEnd = !scroller || scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 40;
+  const draft = $('ppInput') ? $('ppInput').value : ''; const hadFocus = document.activeElement && document.activeElement.id === 'ppInput';
+  let msgs = '';
+  if (th) {
+    const results = new Map();
+    for (const m of th.messages) if (m.role === 'user') for (const b of m.content) if (b.type === 'tool_result') results.set(b.tool_use_id, b);
+    th.messages.forEach((m, i) => {
+      if (m.role === 'user') { const txt = m.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n'); if (txt) msgs += i === 0 ? `<div class="thrtask"><b>Việc của luồng</b>${md(txt)}</div>` : `<div class="msg-user">${esc(txt)}</div>`; return; }
+      msgs += '<div class="msg-ai">' + m.content.map((b) => (b.type === 'text' ? `<div class="md">${md(b.text)}</div>` : b.type === 'tool_use' ? toolHtml(b, results.get(b.id)) : '')).join('') + '</div>';
+    });
+    if (t.status === 'working') msgs += `<div class="thinking">${t.queued ? 'Đang xếp hàng…' : 'Luồng đang làm…'}</div>`;
+    if (t.status === 'failed' && t.error) msgs += `<div class="md err">Lỗi: ${esc(t.error)}</div>`;
+  } else msgs = '<div class="thinking">Đang mở luồng…</div>';
+  const pend = th && th.status === 'waiting' && th.pending;
+  $('ppBody').innerHTML = `${strip}<div class="dockhd row-${t.status}"><button class="ibtn" id="dkBack" title="Đóng, về danh sách luồng (Esc)">✕</button><span class="pt"><b title="${esc(t.title)}">${esc(t.title)}</b><small><em class="stt st-${t.status}">${esc(ST_LABEL[t.status])}</em> · ${UI.ago(t.updatedAt)}</small></span><button class="ibtn" id="dkBig" title="Mở to ở khung chính">↗</button>${t.status === 'working' || t.status === 'waiting' ? '<button class="ibtn" id="dkStop" title="Dừng luồng">■</button>' : ''}</div>
+    <div class="dockmsgs" id="ppMsgs">${msgs}</div>
+    ${pend ? `<div class="askcard dockask"><b>${esc(th.pending.title)}${th.pending.paid ? ' (tốn phí)' : ''}</b><code>${esc(th.pending.name)} ${esc(JSON.stringify(th.pending.input || {}))}</code><div class="row"><button class="cta sm" data-d="ok">Cho phép</button><button class="ghost sm" data-d="no">Từ chối</button></div></div>` : ''}
+    <div class="dockin"><textarea id="ppInput" rows="2" placeholder="Nhắn vào luồng này… (Enter gửi)"></textarea><button id="ppSend" title="Gửi vào luồng" aria-label="Gửi vào luồng">${SEND_ICON}</button></div>`;
+  const box = $('ppMsgs'); if (atEnd) box.scrollTop = box.scrollHeight;
+  const inp = $('ppInput'); inp.value = draft; if (hadFocus) { inp.focus(); inp.setSelectionRange(draft.length, draft.length); }
+  $('dkBack').onclick = closeDock;
+  $('dkBig').onclick = () => { const id = S.dock; S.dock = null; openThread(id); };
+  if ($('dkStop')) $('dkStop').onclick = async () => { await api('POST', '/api/threads/stop', { id: S.dock }).catch(() => {}); await pollNow(); loadDock(); };
+  $('ppBody').querySelectorAll('.dockask button').forEach((b) => { b.onclick = async () => { await api('POST', '/api/threads/decide', { id: th.id, decision: b.dataset.d }).catch((e) => alert(e.message)); await pollNow(); loadDock(); }; });
+  box.querySelectorAll('[data-art]').forEach((el) => { el.onclick = () => { const o = JSON.parse(el.dataset.art); UI.openArtifact(o.projectId, o.id); }; });
+  const sendDock = async () => {
+    const q = inp.value.trim(); if (!q) return;
+    if (t.status === 'working' || t.status === 'waiting') { alert('Luồng đang chạy, chờ xong hoặc bấm Dừng.'); return; }
+    inp.value = '';
+    try { await api('POST', '/api/threads/message', { id: t.id, text: q, mode: S.mode }); } catch (e) { inp.value = q; alert(e.message); return; }
+    await pollNow(); loadDock();
+  };
+  $('ppSend').onclick = sendDock;
+  inp.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendDock(); } };
+  inp.oninput = () => { inp.style.height = 'auto'; inp.style.height = Math.min(140, inp.scrollHeight) + 'px'; };
+}
+$('ppName').onclick = () => { const p = paneProject(); if (p) go('projects', p.id); else { S.dock = null; renderPane(); } };
+$('ppClose').onclick = () => { store.set('sc.pjpane', false); renderPane(); };
+$('ppBtn').onclick = () => { store.set('sc.pjpane', !paneOn()); renderPane(); };
 $('thrList').onclick = (e) => { const li = e.target.closest('li[data-t]'); if (li) openThread(li.dataset.t); };
 function renderList() {
   renderThreads();
@@ -85,10 +177,19 @@ $('chatList').onclick = (e) => {
   if (S.busy && id !== S.currentId) return;
   openChat(id);
 };
-function openChat(id) { S.threadId = null; S.thread = null; S.currentId = id; const ch = current(); if (ch && ch.projectId !== undefined) S.projectId = ch.projectId || null; go('chat'); }
+function openChat(id) { S.draftThread = false; S.threadId = null; S.thread = null; S.currentId = id; const ch = current(); if (ch && ch.projectId !== undefined) S.projectId = ch.projectId || null; go('chat'); }
 $('chatSearch').oninput = (e) => { S.filter = e.target.value; renderList(); };
 $('newChat').onclick = () => newChat(S.projectId);
-function newChat(projectId) { if (S.busy) return; S.threadId = null; S.thread = null; S.currentId = null; S.projectId = projectId || null; store.set('sc.project', S.projectId); go('chat'); $('input').focus(); }
+$('newThr').onclick = () => newThread(S.projectId);
+/** Luồng mới như Claude: mở một khung trò chuyện trống riêng; tin nhắn đầu tiên tạo luồng chạy song song, nhắn tiếp ngay trong luồng. */
+function newThread(projectId) { S.threadId = null; S.thread = null; S.currentId = null; S.projectId = projectId || null; S.draftThread = true; go('chat'); $('input').focus(); }
+async function startDraftThread(q) {
+  if (!q) return;
+  $('input').value = ''; autosize(); closeSlash();
+  try { const r = await api('POST', '/api/threads/start', { title: '', task: q, projectId: S.projectId || '', mode: S.mode }); S.draftThread = false; await pollNow(); openThread(r.thread.id); }
+  catch (e) { $('input').value = q; alert(e.message); }
+}
+function newChat(projectId) { if (S.busy) return; S.draftThread = false; S.threadId = null; S.thread = null; S.currentId = null; S.projectId = projectId || null; store.set('sc.project', S.projectId); go('chat'); $('input').focus(); }
 document.querySelectorAll('.railnav a[data-view]').forEach((a) => { a.onclick = () => go(a.dataset.view); });
 
 function renderAcct() {
@@ -130,36 +231,39 @@ function go(view, openId) {
   for (const v of ['chat', 'projects', 'plugins', 'flows', 'agents', 'schedules']) $('v-' + v).hidden = v !== view;
   document.querySelectorAll('.railnav a[data-view]').forEach((a) => a.classList.toggle('on', a.dataset.view === view));
   $('ctxBtn').hidden = view !== 'chat'; $('artBtn').hidden = view !== 'chat'; $('engine').hidden = view !== 'chat' || !S.engine;
-  if (view !== 'chat') hideRouteHint();
+  if (view !== 'chat') { hideRouteHint(); if (!$('side').hidden && $('sideFrame').hidden && /^(Ngữ cảnh|Artifacts)/.test($('sideTitle').textContent)) closeSide(); }
   if (view === 'projects') { if (openId) UI.openProject($('v-projects'), openId); else UI.renderList($('v-projects')); }
   if (view === 'schedules') UI.renderSchedules($('v-schedules'));
   if (view === 'plugins') renderPlugins();
   renderAll();
   if ((view === 'flows' || view === 'agents') && window.FlowUI) {
-    loadTools().then(() => window.FlowUI.render(view, $('v-' + view), { api, esc, openId, tools: () => S.tools, loadTools, projects: () => S.projects, go, head: (t, crumb) => { $('title').textContent = t; $('crumb').innerHTML = crumb; } }));
+    loadTools().then(() => window.FlowUI.render(view, $('v-' + view), { api, esc, openId, tools: () => S.tools, loadTools, projects: () => S.projects, go, head: setHead }));
   }
 }
+/** Tiêu đề trang: chỉ giữ đường dẫn có liên kết (Dự án / Tên); lời mô tả chuyển thành chú thích khi rê chuột. */
+function setHead(t, crumb) { const c = String(crumb || ''); const link = /<a[\s>]/.test(c); $('title').textContent = t; $('title').title = link ? '' : c.replace(/<[^>]+>/g, ''); $('crumb').innerHTML = link ? c : ''; }
 function renderHead() {
   ['thrState', 'thrStop', 'thrBack'].forEach((k) => { $(k).hidden = true; });
-  $('input').placeholder = S.threadId && S.view === 'chat' ? 'Nhắn thêm vào luồng này (yêu cầu tiếp, sửa, bổ sung…)' : 'Nhắn cho Socin AI, hoặc gõ / để chọn lệnh';
+  $('input').placeholder = S.threadId && S.view === 'chat' ? 'Nhắn thêm vào luồng này (yêu cầu tiếp, sửa, bổ sung…)' : S.draftThread ? 'Giao việc cho luồng mới… (chạy song song, xong sẽ báo)' : 'Nhắn cho Socin AI, hoặc gõ / để chọn lệnh';
+  if (S.draftThread && S.view === 'chat') { const dp = project(S.projectId); setHead('Luồng mới', dp ? `<a data-p="${esc(dp.id)}">${esc(dp.icon)} ${esc(dp.name)}</a>` : ''); const a1 = $('crumb').querySelector('a'); if (a1) a1.onclick = () => go('projects', a1.dataset.p); return; }
   const c = current(); const p = project(c ? c.projectId : S.projectId);
-  if (S.view === 'projects') { $('title').textContent = 'Dự án'; $('crumb').textContent = 'Ngữ cảnh, hướng dẫn và tài liệu cho trợ lý'; return; }
+  if (S.view === 'projects') { setHead('Dự án', ''); return; }
   if (S.view === 'flows' || S.view === 'agents') return; // FlowUI tự đặt tiêu đề
-  if (S.view === 'schedules') { $('title').textContent = 'Định kỳ'; $('crumb').textContent = 'Việc lặp lại cho AI Socin, mỗi lần chạy là một luồng'; return; }
+  if (S.view === 'schedules') { setHead('Định kỳ', 'Việc lặp lại cho AI Socin, mỗi lần chạy là một luồng'); return; }
   const t = S.threadId && S.view === 'chat' ? (S.thread || threadOf(S.threadId)) : null;
   if (t) {
     const tp = project(t.projectId);
-    $('title').textContent = '🧵 ' + t.title;
+    $('title').textContent = t.title;
     $('crumb').innerHTML = `${tp ? `<a data-p="${esc(tp.id)}">${esc(tp.icon)} ${esc(tp.name)}</a> · ` : ''}Luồng${t.via === 'định kỳ' ? ' định kỳ' : t.via === 'chạy thử' ? ' (chạy thử định kỳ)' : ''}`;
-    const st = $('thrState'); st.hidden = false; st.className = 'pill st-' + t.status; st.textContent = `${UI.ST_ICON[t.status]} ${PC.THREAD_STATUS[t.status]}${t.queued ? ' · xếp hàng' : ''}`;
+    const st = $('thrState'); st.hidden = false; st.className = 'pill st-' + t.status; st.textContent = `${PC.THREAD_STATUS[t.status]}${t.queued ? ' · xếp hàng' : ''}`;
     $('thrStop').hidden = !(t.status === 'working' || t.status === 'waiting');
     $('thrBack').hidden = false;
     const a0 = $('crumb').querySelector('a'); if (a0) a0.onclick = () => go('projects', a0.dataset.p);
     return;
   }
-  if (S.view === 'plugins') { $('title').textContent = 'Plugin & kết nối'; $('crumb').textContent = 'Kho plugin Socin, máy chủ MCP, cổng MCP cho AI khác'; return; }
+  if (S.view === 'plugins') { setHead('Plugin & kết nối', 'Kho plugin Socin, máy chủ MCP, cổng MCP cho AI khác'); return; }
   $('title').textContent = c ? c.title : 'Cuộc trò chuyện mới';
-  $('crumb').innerHTML = p ? `<a data-p="${esc(p.id)}">${esc(p.icon)} ${esc(p.name)}</a>` : 'Socin Studio';
+  $('crumb').innerHTML = p ? `<a data-p="${esc(p.id)}">${esc(p.icon)} ${esc(p.name)}</a>` : '';
   const a = $('crumb').querySelector('a'); if (a) a.onclick = () => go('projects', a.dataset.p);
 }
 function renderEngine() {
@@ -239,8 +343,8 @@ function toolHtml(b, r) {
   const st = !r ? (S.busy ? 'run' : '') : r.is_error ? 'err' : 'ok';
   const out = r ? r.content.filter((x) => x.type === 'text').map((x) => x.text).join('\n') : '';
   const img = r && r.content.find((x) => x.type === 'image');
-  const args = JSON.stringify(b.input || {});
-  return `<details class="tool ${st}"><summary><span class="dot"></span><span class="tn">${esc(toolTitle(b.name))}</span><span class="hint">${esc(b.name)} ${esc(args === '{}' ? '' : args)}</span><span class="st">${st === 'run' ? 'Đang chạy' : st === 'err' ? 'Lỗi' : st === 'ok' ? 'Xong' : ''}</span></summary>
+  const vals = Object.values(b.input || {}).map((v) => (typeof v === 'string' ? v : JSON.stringify(v))).join(' · ');
+  return `<details class="tool ${st}"><summary><span class="dot"></span><span class="tn">${esc(toolTitle(b.name))}</span><span class="hint" title="${esc(b.name)}">${esc(vals)}</span><span class="st">${st === 'run' ? 'Đang chạy' : st === 'err' ? 'Lỗi' : st === 'ok' ? 'Xong' : ''}</span></summary>
     <pre>${esc(JSON.stringify(b.input || {}, null, 1))}</pre>${out ? `<pre>${esc(out)}</pre>` : ''}${img ? `<img src="data:${esc(img.source.media_type)};base64,${img.source.data}" alt="">` : ''}
     </details>${r && r.meta && r.meta.artifact ? `<div class="artcard" data-art='${esc(JSON.stringify({ projectId: r.meta.artifact.projectId, id: r.meta.artifact.id }))}'><span class="ic">${UI.KIND_ICON[r.meta.artifact.kind] || '📄'}</span><span><b>${esc(r.meta.artifact.title)}</b><small>${esc(PC.ART_KINDS[r.meta.artifact.kind] || '')} · v${r.meta.artifact.version}</small></span><span class="flex"></span><span class="sm">Mở ↗</span></div>` : ''}${r && r.meta && r.meta.thread ? `<div class="artcard" data-thr="${esc(r.meta.thread.id)}"><span class="ic">🧵</span><span><b>${esc(r.meta.thread.title)}</b><small>Luồng chạy song song · kết quả sẽ báo về đây</small></span><span class="flex"></span><span class="sm">Mở luồng ↗</span></div>` : ''}${r && r.meta && r.meta.agent ? `<div class="artcard"><span class="ic">${esc(r.meta.agent.icon || '🤖')}</span><span><b>Agent ${esc(r.meta.agent.name)}</b><small>Gõ @${esc(r.meta.agent.name)} để giao việc · sửa ở menu Agent</small></span></div>` : ''}${r && r.meta && r.meta.memory ? `<div class="mut sm memnote">🧠 Trí nhớ dự án đã cập nhật · <a data-memp="1">xem</a></div>` : ''}${r && r.open && r.open.type !== 'launch' ? `<div class="act"><button class="ghost sm" data-open='${esc(JSON.stringify(r.open))}'>↗ Mở ${esc(r.open.name)} ở khung bên</button></div>` : ''}`;
 }
@@ -250,23 +354,21 @@ function reportHtml(b) {
   return `<div class="report rp-${esc(st)}"><div class="md">${md(b.text)}</div><div class="row"><button class="ghost sm" data-thr="${esc(b.report.threadId)}">Mở luồng ↗</button>${t ? `<span class="mut sm">${esc(PC.THREAD_STATUS[t.status])}</span>` : ''}</div></div>`;
 }
 function helloHtml() {
+  if (S.draftThread) { const dp = project(S.projectId); return `<div class="hello"><h2>Luồng mới${dp ? ' · ' + esc(dp.name) : ''}</h2><p class="mut">Mỗi luồng là một cuộc trò chuyện riêng chạy song song. Giao việc ở ô dưới; luồng tự làm, cần bạn duyệt thì báo, xong thì báo về. Bạn nhắn tiếp ngay trong luồng.</p></div>`; }
   const p = project(S.projectId);
   const online = S.apps.filter((a) => a.type !== 'launch').slice(0, 10);
   const starters = [
     ['Máy đang chạy gì?', 'Xem trạng thái Socin Studio, Zoom worker, VPS', 'Tình hình máy và các ứng dụng Socin hiện thế nào?'],
     ['Triển khai lên VPS', 'Cập nhật dự án từ GitHub', 'Liệt kê server VPS và dự án, mình muốn triển khai bản mới.'],
     ['Kiểm thử một repo', 'Lint, build, test, bảo mật', 'Kiểm thử repo shub giúp mình.'],
-    ['Thiết kế với S Draw', 'Gọi S Draw qua MCP', 'Mở S Draw và cho mình biết đang có mô hình nào.'],
-    ['Soạn bài nháp TikTok', 'Đẩy nháp lên Socin để duyệt', 'Soạn giúp một bài nháp TikTok giới thiệu Socin Studio.'],
-    ['Bật Zoom worker', 'Chạy worker giữ phòng Zoom', 'Bật zoom worker.'],
     ['Tạo agent bằng lời', 'Mô tả nhu cầu, AI soạn agent', 'Tạo agent theo dõi VPS, thấy lỗi thì báo mình.'],
   ];
   const ags = (S.agents || []).slice(0, 8);
-  return `<div class="hello"><h2>${p ? esc(p.icon + ' ' + p.name) : 'Chào bạn, hôm nay vận hành gì?'}</h2>
-    <p class="mut">${p ? `Trò chuyện trong dự án này: trợ lý đọc hướng dẫn, ${p.memory.length} điều trong trí nhớ, ${p.files.length} tệp và ${p.artifacts.length} artifact của dự án. Việc lớn sẽ được tách thành luồng chạy song song.` : 'Socin AI gọi nhanh các ứng dụng Socin trên máy, Socin trên web và các plugin MCP. Gõ / để chọn lệnh, @ để gọi agent.'}</p>
+  return `<div class="hello"><h2>${p ? esc(p.icon + ' ' + p.name) : 'Hôm nay mình vận hành gì?'}</h2>
+    <p class="mut">${p ? `Trợ lý đọc hướng dẫn, ${p.memory.length} trí nhớ và ${p.files.length} tệp của dự án.` : 'Gõ / để chọn lệnh, @ để gọi agent.'}</p>
     <div class="starters">${starters.map((s) => `<button class="starter" data-q="${esc(s[2])}"><b>${esc(s[0])}</b><span>${esc(s[1])}</span></button>`).join('')}</div>
-    ${ags.length ? `<h2 class="mut" style="font-size:13px;margin-top:6px">Gọi agent (gõ @)</h2><div class="appchips">${ags.map((a) => `<span class="chip" data-agent="${esc(a.name)}" title="${esc(a.role || '')}">${esc(a.icon)} @${esc(a.name)}</span>`).join('')}</div>` : ''}
-    <h2 class="mut" style="font-size:13px;margin-top:6px">Mở nhanh ứng dụng</h2>
+    ${ags.length ? `<h2 class="mut sub">Agent</h2><div class="appchips">${ags.map((a) => `<span class="chip" data-agent="${esc(a.name)}" title="${esc(a.role || '')}">${esc(a.icon)} @${esc(a.name)}</span>`).join('')}</div>` : ''}
+    <h2 class="mut sub">Mở nhanh</h2>
     <div class="appchips">${online.map((a) => `<span class="chip" data-app="${esc(a.id)}"><span class="d ${a.online ? 'on' : ''}"></span>${esc(a.icon || '')} ${esc(a.name)}</span>`).join('')}<a class="chip" href="/apps.html">🧭 Tất cả ứng dụng</a></div></div>`;
 }
 function bindHello() {
@@ -288,6 +390,7 @@ async function openApp(o) {
   $('sideFull').hidden = false; $('sideFull').onclick = () => { location.href = '/apps.html#' + a.id; };
 }
 $('sideClose').onclick = () => { $('side').hidden = true; $('sideFrame').src = 'about:blank'; };
+new MutationObserver(() => { const open = !$('side').hidden && $('sideFrame').hidden; const t = $('sideTitle').textContent; $('ctxBtn').classList.toggle('on', open && t === 'Ngữ cảnh'); $('artBtn').classList.toggle('on', open && /^Artifact/.test(t)); }).observe($('side'), { attributes: true, attributeFilter: ['hidden'], subtree: true, childList: true, characterData: true });
 $('ctxBtn').onclick = () => { if (!$('side').hidden && !$('sideBody').hidden) { $('side').hidden = true; return; } showContext(); };
 /** Ngữ cảnh mỗi lượt: phần chung (giờ, tài khoản, ứng dụng) + ngữ cảnh dự án kiểu Claude (hướng dẫn, trí nhớ, đoạn tệp khớp câu hỏi, artifact, luồng). */
 async function contextNow(query) {
@@ -308,10 +411,17 @@ async function showContext() {
   $('side').hidden = false; $('side').classList.add('narrow'); $('sideTitle').textContent = 'Ngữ cảnh'; $('sideFrame').hidden = true; $('sideFull').hidden = true; $('sideBody').hidden = false;
   const lastQ = (() => { const ch = current(); const m = ch ? [...ch.messages].reverse().find((x) => x.role === 'user' && A.textOf(x)) : null; return m ? A.textOf(m) : ''; })();
   const ctx = await contextNow(lastQ);
-  $('sideBody').innerHTML = `<label class="mut sm">Dự án của cuộc trò chuyện</label><select id="ctxProj"><option value="">Không thuộc dự án</option>${S.projects.map((p) => `<option value="${esc(p.id)}" ${p.id === pid ? 'selected' : ''}>${esc(p.icon + ' ' + p.name)}</option>`).join('')}</select>
-    <div class="mut sm">Trợ lý nhận kèm mỗi lượt (${ctx.length}/${A.LIMITS.contextChars} ký tự, ngữ cảnh dự án bản ${budget() === 'small' ? 'gọn cho model trên máy' : 'đầy đủ'}; đoạn tệp chọn theo câu hỏi gần nhất):</div><div class="bar"><i style="width:${Math.round(ctx.length / A.LIMITS.contextChars * 100)}%"></i></div><pre style="white-space:pre-wrap;font-size:12px;background:var(--in);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:46vh;overflow:auto">${esc(ctx)}</pre>
-    <div class="mut sm">Lệnh đang có: ${S.tools.length} (${S.tools.filter((t) => /^mcp_/.test(t.name)).length} từ plugin MCP).</div>
-    <button class="ghost sm" id="ctxEdit">Mở dự án: hướng dẫn, trí nhớ, tệp, artifacts</button>`;
+  const p0 = project(pid); const pct = Math.round(ctx.length / A.LIMITS.contextChars * 100);
+  const mcpN = S.tools.filter((t) => /^mcp_/.test(t.name)).length;
+  $('sideBody').innerHTML = `<p class="lbl">Dự án</p><select id="ctxProj"><option value="">Không thuộc dự án</option>${S.projects.map((p) => `<option value="${esc(p.id)}" ${p.id === pid ? 'selected' : ''}>${esc(p.icon + ' ' + p.name)}</option>`).join('')}</select>
+    <ul class="ctxsum">
+      ${p0 ? `<li>Hướng dẫn<span>${p0.instructions ? p0.instructions.length + ' ký tự' : 'chưa có'}</span></li><li>Trí nhớ<span>${p0.memory.length} điều</span></li><li>Tệp<span>${p0.files.length} tệp · lấy đoạn khớp câu hỏi</span></li><li>Artifacts<span>${p0.artifacts.length}</span></li>` : '<li>Ngữ cảnh dự án<span>không có</span></li>'}
+      <li>Lệnh dùng được<span>${S.tools.length}${mcpN ? ` · ${mcpN} từ MCP` : ''}</span></li>
+      <li>Gửi kèm mỗi lượt<span>${ctx.length.toLocaleString('vi-VN')} / ${A.LIMITS.contextChars.toLocaleString('vi-VN')} ký tự</span></li>
+    </ul>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <details><summary>Xem đúng văn bản trợ lý nhận (${budget() === 'small' ? 'bản gọn cho model trên máy' : 'bản đầy đủ'})</summary><pre style="white-space:pre-wrap;font-size:12px;background:var(--soft);border-radius:8px;padding:8px;max-height:46vh;overflow:auto;margin:8px 0 0">${esc(ctx)}</pre></details>
+    <button class="ghost sm" id="ctxEdit">${p0 ? 'Sửa hướng dẫn, trí nhớ, tệp của dự án' : 'Mở Dự án'}</button>`;
   $('ctxProj').onchange = (e) => { const v = e.target.value || null; const ch = current(); if (ch) { ch.projectId = v; putChat({ ...ch }); } S.projectId = v; store.set('sc.project', v); renderHead(); showContext(); };
   $('ctxEdit').onclick = () => { const v = $('ctxProj').value; go('projects', v || undefined); };
 }
@@ -388,6 +498,7 @@ async function send(text, opt = {}) {
   const q = String(text ?? $('input').value).trim();
   const images = S.images.slice();
   if (S.threadId) return sendThread(q);
+  if (S.draftThread) return startDraftThread(q);
   if ((!q && !images.length) || S.busy) return;
   // Tự nhận diện luồng: tin nhắn nói về việc của một luồng thì chuyển vào luồng đó (chắc chắn), hoặc hỏi (chưa chắc).
   if (q && !opt.stay && !images.length && !A.mentionAgent(q, S.agents || [])) {
@@ -480,6 +591,7 @@ async function routeTo(threadId, q, auto) {
   pollNow(); renderAll();
 }
 async function openThread(id) {
+  S.draftThread = false;
   S.threadId = id; S.thread = null; const t = threadOf(id); if (t && t.projectId) S.projectId = t.projectId;
   go('chat'); await loadThread(); $('input').focus();
 }
@@ -534,7 +646,8 @@ async function pollNow() {
 }
 function notify(text) { if (document.hidden && 'Notification' in window && Notification.permission === 'granted') { try { new Notification('Socin Studio', { body: text.slice(0, 160) }); } catch {} } }
 setInterval(() => { const active = S.threads.some((t) => t.status === 'working' || t.status === 'waiting'); if (active || Date.now() % 10000 < 2600) pollNow(); }, 2500);
-function setBusy() { $('send').textContent = S.busy ? 'Dừng' : 'Gửi'; $('send').className = S.busy ? 'ghost' : 'cta'; }
+function setBusy() { const b = $('send'); b.innerHTML = S.busy ? STOP_ICON : SEND_ICON; b.className = S.busy ? 'busy' : ''; b.title = S.busy ? 'Dừng (Esc)' : 'Gửi (Enter)'; b.setAttribute('aria-label', S.busy ? 'Dừng' : 'Gửi'); }
+setBusy();
 $('send').onclick = () => { if (S.busy) { abort = true; if (answer) { const f = answer; answer = null; $('ask').hidden = true; f('deny'); } } else send(); };
 async function retry() {
   const c = current(); if (!c || S.busy) return;
@@ -649,7 +762,7 @@ function side(title, wide) {
   return $('sideBody');
 }
 const closeSide = () => { $('side').hidden = true; };
-UI.init({ api, esc, md, S, go, newChat, openChat, openThread, send: (t) => send(t), saveProjects, refreshProjects, persist, budget, pollNow, side, closeSide, head: (t, crumb) => { $('title').textContent = t; $('crumb').innerHTML = crumb; } });
+UI.init({ api, esc, md, S, go, newChat, openChat, openThread, send: (t) => send(t), saveProjects, refreshProjects, persist, budget, pollNow, side, closeSide, head: setHead });
 $('artBtn').onclick = async () => {
   const c = current(); const pid = (c ? c.projectId : S.projectId) || '';
   const list = (await api('GET', `/api/proj/artifacts?project=${encodeURIComponent(pid)}`).catch(() => ({ artifacts: [] }))).artifacts.filter((a) => pid || !c || a.chatId === c.id);
