@@ -23,6 +23,10 @@ Socin Studio là trung tâm điều khiển của hệ sinh thái Socin, chạy 
 - **Sửa, hỏi lại, phiên bản:** sửa câu đã gửi hoặc bấm Hỏi lại; câu trả lời cũ giữ thành phiên bản, chuyển bằng ‹ 1/2 › dưới câu hỏi.
 - **Rẽ nhánh:** mở cuộc trò chuyện mới chứa phần hội thoại tới một câu trả lời.
 - **Nén hội thoại dài:** thư ký (model trên máy) tóm tắt phần cũ khi vượt ngưỡng token; model chỉ đọc tóm tắt + phần gần đây, màn hình vẫn giữ đủ. Ngữ cảnh → Nén ngay / Bỏ nén. Mã: `public/convcore.js`. Test: `node convtest.js`.
+- **Duyệt quyền theo từng lệnh:** thẻ hỏi quyền có Cho phép / Cho phép trong cuộc này / Luôn cho phép lệnh này / Từ chối / Chặn lệnh này; bảng Lệnh có ô chọn Hỏi mỗi lần, Luôn cho phép (lưu ở máy), Chặn cho từng lệnh. Chặn được kiểm ở máy chủ (áp cả cổng MCP, Flow, Agent). Lệnh tốn phí luôn hỏi.
+- **Xem trực tiếp HTML, SVG, sơ đồ Mermaid, thành phần React:** khối mã trong câu trả lời có nút Xem trước / Lưu thành artifact / Sao chép. Bản xem chạy trong iframe cách ly (`sandbox="allow-scripts"`), không đọc được dữ liệu của Studio. Mermaid và React tải từ CDN (cần mạng).
+- **Trí nhớ về bạn:** điều lâu dài về bạn, chung cho mọi cuộc trò chuyện, chia nhóm Về bạn / Sở thích & cách làm / Đang làm / Điều cần nhớ. Thư ký tự rút sau vài câu hỏi, trợ lý ghi khi được nhờ "nhớ giúp", bạn xem / sửa / ghim / quên ở Ngữ cảnh. Không lưu mật khẩu, khoá, OTP, số thẻ.
+- **Nhóm agent:** menu Agent → Nhóm agent với 4 chế độ Lần lượt, Song song, Làm – duyệt, Tranh luận; người tổng hợp / duyệt tuỳ chọn. Trong chat: `ask_agent_group`, `create_agent_group`.
 - Ý tưởng học từ [LibreChat](https://github.com/danny-avila/LibreChat) (MIT) và LobeChat; mã viết mới, không chép mã của hai dự án.
 
 ## Dự án, luồng, định kỳ (ngữ cảnh kiểu Claude)
@@ -209,6 +213,9 @@ Cấu trúc chính:
 | `mcp-stdio.js` | Cầu nối stdio cho Claude Desktop |
 | `public/aicore.js` | Lõi trợ lý dùng chung cho trình duyệt và Node |
 | `public/convcore.js` | Phiên bản câu hỏi, rẽ nhánh, nén hội thoại (hàm thuần) |
+| `public/artview.js` | Xem trực tiếp HTML, SVG, Mermaid, React trong khung cách ly |
+| `public/memcore.js`, `socinmemory.js` | Trí nhớ về bạn (lõi thuần + `/api/memory/*`, lệnh `user_memory`) |
+| `public/groupcore.js` | Nhóm agent 4 chế độ (`execGroup` trong `socinflow.js`) |
 | `public/chat.*` | Giao diện Socin Studio |
 | `public/apps.html` | Trang Ứng dụng |
 | `socinproject.js`, `socinthreads.js`, `docextract.js`, `public/projcore.js`, `public/projui.js` | Dự án (hướng dẫn, trí nhớ, tệp, artifacts), luồng, định kỳ, nạp tài liệu |
