@@ -18,6 +18,13 @@ Socin Studio là trung tâm điều khiển của hệ sinh thái Socin, chạy 
 - **Không giữ bí mật trong `.env`.** Khoá AI của doanh nghiệp nằm trong admin Socin; khoá trên máy lưu ở thư mục làm việc với quyền chỉ chủ máy đọc (mode 600) và không bao giờ trả về trình duyệt.
 - **Không cần cài thư viện.** Chỉ dùng thư viện có sẵn của Node.
 
+## Trò chuyện kiểu Claude
+- **Trả lời chạy chữ dần:** chữ hiện ngay khi model viết, cả AI Socin lẫn model trên máy, ở Trò chuyện và Socin Code. Bấm nút vuông hoặc Esc để dừng: huỷ luôn yêu cầu tới model, giữ phần chữ đã có. AI Socin cần máy chủ Socin 0.179.0 trở lên (bản cũ tự quay về trả một lần). Test: `node streamtest.js`.
+- **Sửa, hỏi lại, phiên bản:** sửa câu đã gửi hoặc bấm Hỏi lại; câu trả lời cũ giữ thành phiên bản, chuyển bằng ‹ 1/2 › dưới câu hỏi.
+- **Rẽ nhánh:** mở cuộc trò chuyện mới chứa phần hội thoại tới một câu trả lời.
+- **Nén hội thoại dài:** thư ký (model trên máy) tóm tắt phần cũ khi vượt ngưỡng token; model chỉ đọc tóm tắt + phần gần đây, màn hình vẫn giữ đủ. Ngữ cảnh → Nén ngay / Bỏ nén. Mã: `public/convcore.js`. Test: `node convtest.js`.
+- Ý tưởng học từ [LibreChat](https://github.com/danny-avila/LibreChat) (MIT) và LobeChat; mã viết mới, không chép mã của hai dự án.
+
 ## Dự án, luồng, định kỳ (ngữ cảnh kiểu Claude)
 - **Dự án** có Hướng dẫn, Trí nhớ (AI tự ghi, bạn sửa được), Tệp (PDF, Word, PowerPoint, trang web; cắt đoạn cha-con, nhúng trên máy bằng Ollama, tìm kiếm lai từ khoá + ngữ nghĩa, trích nguồn), Artifacts (tài liệu, trang HTML, mã có phiên bản, xem trước, so khác biệt, khôi phục). Chat, luồng, Socin Code và Agent đều nạp ngữ cảnh gọn này (2.400 ký tự cho Qwen 4B).
 - **Luồng:** việc lớn chạy song song ở server, trạng thái đang làm / chờ bạn / xong / lỗi, kết quả báo về khung chính, tin nhắn mới tự nhận diện thuộc luồng nào.
@@ -201,6 +208,7 @@ Cấu trúc chính:
 | `mcpclient.js` | Gọi máy chủ MCP khác (Streamable HTTP, SSE, stdio) |
 | `mcp-stdio.js` | Cầu nối stdio cho Claude Desktop |
 | `public/aicore.js` | Lõi trợ lý dùng chung cho trình duyệt và Node |
+| `public/convcore.js` | Phiên bản câu hỏi, rẽ nhánh, nén hội thoại (hàm thuần) |
 | `public/chat.*` | Giao diện Socin Studio |
 | `public/apps.html` | Trang Ứng dụng |
 | `socinproject.js`, `socinthreads.js`, `docextract.js`, `public/projcore.js`, `public/projui.js` | Dự án (hướng dẫn, trí nhớ, tệp, artifacts), luồng, định kỳ, nạp tài liệu |
