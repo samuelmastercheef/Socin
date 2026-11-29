@@ -160,6 +160,7 @@ Lần đầu dùng model trên máy: bấm **Cài Ollama** (Homebrew trên macOS
 
 | Công cụ | Làm gì |
 |---|---|
+| **Socin CI** | CI riêng thay GitHub Actions: tự chạy test mọi repo khi có commit/PR, báo xanh/đỏ lên GitHub, một token cho mọi repo ([hướng dẫn](docs/socin-studio/socin-ci.md)) |
 | **S Test Hub** | Lint, build, test, quét bảo mật và kiểm tra giao diện cho repo GitHub; lịch sử và thống kê |
 | **S Build Hub** | Mở app S Build Hub (dựng bản Mac, Windows, Android, iOS) nếu đã cài trên máy; tự tìm và khởi động |
 | **S VPS** | Thêm máy chủ qua SSH key, triển khai repo GitHub (PM2, Docker Compose, systemd), tự cập nhật bằng cron, dọn rác, sao lưu và khôi phục, Docker, PM2, systemd, cổng, dung lượng |
