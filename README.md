@@ -60,6 +60,12 @@ Mở ở thanh trái Socin Studio → **Socin Code** (`/code.html`). Chọn mộ
 - **Nhập agent/skill từ link:** menu Agent → ô **Nhập từ link** (SKILL.md hoặc thư mục skill trên GitHub, gist, trang mẫu prompt). Socin đọc frontmatter (`name`, `description`, `allowed-tools`), chỉ giữ lệnh Socin có thật (WebSearch → `web_search`, Read → `files_list`…), báo lệnh bị bỏ, nhờ AI chọn thêm lệnh khi skill không ghi, cảnh báo nội dung lạ (bảo bỏ qua hướng dẫn, đòi khoá, chạy script tải về; khi đó ép quyền Chỉ xem). Ra bản nháp, bấm **Lưu agent** mới lưu; nút **📚 Gửi vào thư viện skill** gửi vào kho tri thức chờ duyệt. Trong chat có lệnh `import_agent_from_link` (chỉ trả bản nháp, đồng ý thì `create_agent`).
 - Mã: `socinlearn.js`, lệnh trong `socinai.js` và `socinflow.js`. Test: `node learntest.js`. Ảnh: `docs/socin-studio/hoc-ben-ngoai/`.
 
+### Kiểm tra SEO không cần khoá API (Socin Studio)
+- Ba lệnh chỉ đọc, chạy trên máy, không cần tài khoản Socin hay khoá Google: `seo_page_check` (kiểm tra một trang: tiêu đề, mô tả, H1, canonical, noindex, HTTPS, ảnh thiếu alt, liên kết, địa chỉ, Open Graph, JSON-LD), `seo_schema` (dựng JSON-LD LocalBusiness/Organization/Product/Article/FAQPage/BreadcrumbList/WebSite, báo trường thiếu), `seo_sitemap` (robots.txt, sitemap index, .gz, bot AI bị chặn, URL lạc tên miền).
+- Mã đo và trả số liệu, model chỉ giải thích, nên model trên máy (Qwen 4B) dùng được. Không có model thì gõ "kiểm tra SEO <link>" hoặc "xem sitemap <tên miền>" vẫn chạy.
+- Ngưỡng và danh sách kiểm tra chuyển ý từ [claude-seo](https://github.com/AgriciDaniel/claude-seo) (MIT, ghi chú bản quyền ở đầu `socinseo.js`), viết lại bằng JavaScript không thư viện ngoài. Không chạy JavaScript của trang; chặn địa chỉ nội bộ.
+- Mã: `socinseo.js`, lệnh trong `socinai.js`. Test: `node seotest.js`.
+
 ## Trình duyệt (tiện ích Socin cho Chrome/Edge)
 
 Mở thanh trái → **Trình duyệt** (`/browser.html`). Tiện ích `extension/socin-browser` (Manifest V3) giống Claude in Chrome: giao việc bằng lời, Socin AI đọc trang, bấm, gõ, điền form, chuyển trang, lấy dữ liệu (bảng, danh sách) ra CSV hoặc gửi vào Studio thành artifact.
@@ -199,6 +205,7 @@ Cấu trúc chính:
 | `public/apps.html` | Trang Ứng dụng |
 | `socinproject.js`, `socinthreads.js`, `docextract.js`, `public/projcore.js`, `public/projui.js` | Dự án (hướng dẫn, trí nhớ, tệp, artifacts), luồng, định kỳ, nạp tài liệu |
 | `socinflow.js`, `public/flowcore.js`, `public/flowui.*` | Flow và Agent |
+| `socinseo.js` | Kiểm tra SEO không cần khoá (trang, schema, sitemap), chuyển ý từ claude-seo (MIT) |
 | `vps*.js`, `github.js`, `files.js`, `claude.js`, `creator.js`, `remote.js`, `zoom.js` | Từng công cụ |
 
 Thêm tính năng cho trợ lý: thêm lệnh vào mảng `TOOLS` trong `socinai.js`. Lệnh tự có trong chat, bộ hiểu lệnh và cổng MCP. Xem [CONTRIBUTING.md](CONTRIBUTING.md).
