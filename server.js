@@ -359,6 +359,8 @@ const creatorHandle = require('./creator')({ WS, json, body });
 const zoomHandle = require('./zoom')({ WS, cfg, json, body });
 const remoteHandle = require('./remote')({ WS, json, body });
 const aiHandle = require('./socinai')({ WS, cfg, json, body, ROOT });
+// S Creator viết ý tưởng, kịch bản bằng bộ chọn model chung của Studio (mặc định ưu tiên model trên máy)
+creatorHandle.setAi(aiHandle);
 const flowHandle = require('./socinflow')({ WS, json, body, ai: aiHandle });
 const codeHandle = require('./socincode')({ WS, json, body });
 const rolesHandle = require('./socinroles')({ WS, json, body, ai: aiHandle });
