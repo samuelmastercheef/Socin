@@ -174,7 +174,7 @@ Lần đầu dùng model trên máy: bấm **Cài Ollama** (Homebrew trên macOS
 ### Ghi chú theo công cụ
 
 - **S VPS:** máy này phải SSH được vào VPS bằng key. Repo private dùng "Deploy key" (chỉ đọc). Bản cập nhật build lỗi thì tự về bản cũ. Có thể gửi kết quả qua Telegram.
-- **S Creator:** giọng đọc dùng CIT Voice Studio nếu có (cổng 8001), không có thì dùng `say` của macOS; video ghép bằng ffmpeg.
+- **S Creator:** giọng đọc dùng CIT Voice Studio nếu có (cổng 8001), không có thì dùng `say` của macOS; video ghép bằng ffmpeg. AI viết ý tưởng, kịch bản dùng chung model của Socin Studio, mặc định ưu tiên model trên máy (Ollama → AI Socin → Claude Code). Trợ lý, agent và Flow gọi S Creator qua các lệnh `creator_*`; lên lịch đăng luôn hỏi trước và chỉ tạo bài nháp hoặc gói file để người tự đăng.
 - **S Remote:** cần đăng nhập Socin (khoá của admin hoặc chủ doanh nghiệp). Mật khẩu RustDesk không đi qua Socin Studio hay Socin.
 - **S Zoom worker:** lấy khoá worker từ Socin theo tài khoản admin, hoặc dán khoá worker. Mỗi bot là một Chrome riêng (khoảng 400–700 MB RAM).
 
