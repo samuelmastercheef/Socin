@@ -59,7 +59,7 @@ Lần đầu mở, chọn một trong hai:
 |---|---|---|
 | 💬 | [Trò chuyện](docs/HUONG-DAN.md#trò-chuyện-với-socin-ai) | Chữ chạy dần, sửa và hỏi lại có phiên bản, rẽ nhánh, nén hội thoại dài, xem trực tiếp HTML/Mermaid/React, trí nhớ về bạn, duyệt quyền từng lệnh |
 | 📁 | [Dự án, luồng, định kỳ](docs/HUONG-DAN.md#dự-án-luồng-định-kỳ-ngữ-cảnh-kiểu-claude) | Hướng dẫn, trí nhớ, tệp (PDF, Word, web), artifacts; việc chạy song song; lịch chạy; nhập dự án từ Claude, ChatGPT, Gemini |
-| 🧑‍💻 | [Socin Code](docs/HUONG-DAN.md#socin-code-lập-trình-kiểu-claude-code) | Lập trình bằng lời: đọc mã, sửa file có diff và Hoàn tác, chạy lệnh, git; Claude điều phối, model trên máy làm thư ký |
+| 🧑‍💻 | [Socin Code](docs/HUONG-DAN.md#socin-code-lập-trình-kiểu-claude-code) | Lập trình bằng lời: đọc mã, sửa file có diff và Hoàn tác, chạy lệnh, git; Claude điều phối, thợ chạy song song trong worktree riêng, kiểm định trước khi gộp |
 | 🔀 | [Flow và Agent](docs/HUONG-DAN.md#flow-và-agent-socin-studio) | Luồng việc kéo thả, agent riêng theo vai trò, nhóm agent (lần lượt, song song, làm – duyệt, tranh luận) |
 | 🌐 | [Trình duyệt](docs/HUONG-DAN.md#trình-duyệt-tiện-ích-socin-cho-chromeedge) | Tiện ích Chrome/Edge: đọc trang, điền form, lấy bảng ra CSV, xin phép từng trang |
 | 🔌 | [Plugin và MCP](docs/HUONG-DAN.md#plugin-và-mcp) | Gọi máy chủ MCP khác (S Draw, Blender, Figma, GitHub…); mở cổng MCP để Claude Desktop, Cursor, VS Code dùng công cụ Socin |
