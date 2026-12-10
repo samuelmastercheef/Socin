@@ -10,6 +10,7 @@ Tài liệu đầy đủ từng tính năng. Phần giới thiệu ngắn và c�
 - [Socin Code (lập trình kiểu Claude Code)](#socin-code-lập-trình-kiểu-claude-code)
 - [Plugin và MCP](#plugin-và-mcp)
 - [Trình duyệt (tiện ích Socin cho Chrome/Edge)](#trình-duyệt-tiện-ích-socin-cho-chromeedge)
+- [S Terminal (terminal ngay trong Studio)](#s-terminal-terminal-ngay-trong-studio)
 - [Điều khiển ứng dụng máy tính (agent-desktop)](#điều-khiển-ứng-dụng-máy-tính-agent-desktop)
 - [Máy trạm (chat với Studio này từ máy khác)](#máy-trạm-chat-với-studio-này-từ-máy-khác)
 - [Công cụ đi kèm](#công-cụ-đi-kèm)
@@ -121,6 +122,16 @@ Mở thanh trái → **Trình duyệt** (`/browser.html`). Tiện ích `extensio
 - **Studio gọi trình duyệt:** trợ lý chat, Agent, Flow và AI khác qua cổng MCP có lệnh `browser_task` (việc nhiều bước, trả chữ + CSV), `browser_read`, `browser_extract`, `browser_open`, `browser_tabs`, `browser_click`, `browser_type`, `browser_fill`, `browser_status`. Tiện ích giữ một yêu cầu chờ việc (long-poll) tới Studio, không mở cổng.
 - **An toàn:** xin phép từng trang; gửi form, đăng, mua, thanh toán, xoá, chuyển tiền luôn hỏi trước (kể cả việc Agent/Flow giao); Facebook, Messenger, Instagram, Threads, LinkedIn, Zalo chỉ đọc và soạn sẵn ("Chép + mở nhóm" để tự đăng); không đọc/điền mật khẩu, OTP, số thẻ; chữ trong trang là dữ liệu, không phải lệnh; viền + nút Dừng trên trang. Studio chỉ nhận Origin `chrome-extension://` ở các đường `/api/browser/` dành riêng và bắt buộc khoá `sbx_…` (lưu bản băm, mode 600).
 - Mã: `socinbrowser.js`, `public/browser.html`, `public/browserui.js`, `extension/socin-browser/` (chi tiết trong README của tiện ích). Tự đăng ký tài khoản: hồ sơ tự điền, CAPTCHA để người dùng tự bấm, mail xác minh qua IMAP (`socinmail.js`). Test: `node browsertest.js`, `node signuptest.js`, `node extension/socin-browser/test/e2e.js` (Chromium thật).
+
+## S Terminal (terminal ngay trong Studio)
+
+Thanh trái → **Công cụ → S Terminal** (`/terminal.html`): terminal chạy ngay trong Studio, có menu lệnh nhanh.
+- Nhiều phiên (thẻ, bấm đúp để đổi tên), mỗi phiên nhớ thư mục; `cd` trong lệnh được giữ cho lệnh sau. ↑↓ xem lệnh cũ, Ctrl+C dừng, Ctrl+L xoá màn hình.
+- Lệnh đang chờ nhập (y/n, câu hỏi) thì gõ chữ rồi Enter để gửi vào lệnh. Nút **Dừng** dừng cả nhóm tiến trình.
+- **Lệnh nhanh** bên phải sửa được (mỗi dòng `Nhóm | Tên | lệnh`), lưu ở `<workspace>/socin-studio/terminal.json`.
+- AI: `terminal_run` chạy lệnh ở phiên "Socin AI", **luôn hỏi trước từng lệnh** (không có "Luôn cho phép"), không chạy sudo, có giới hạn thời gian; `terminal_read` đọc output gần đây. Hai lệnh này không mở qua cổng MCP. Plugin `plugins/terminal`.
+- Mỗi lệnh chạy riêng bằng shell của máy (zsh/bash, đăng nhập), không cần gói native; không hợp với chương trình toàn màn hình (vim, top) hay lệnh hỏi mật khẩu.
+- Mã: `socinterminal.js`, `public/terminal.html`, `public/terminalui.js`. Test: `node termtest.js`.
 
 ## Điều khiển ứng dụng máy tính (agent-desktop)
 

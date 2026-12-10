@@ -90,7 +90,7 @@ module.exports = function socinAi({ WS, cfg, json, body, ROOT, fetchImpl, pageFe
         return short({ apps: apps.map((a) => `${a.name}${a.online === true ? ' (đang chạy)' : a.online === false ? ' (tắt)' : ''}`), zoomWorker: zoom && { running: zoom.running, health: zoom.health }, vpsServers: vps ? (vps.servers || []).map((s) => ({ id: s.id, name: s.name, host: s.host, projects: (s.projects || []).length })) : [], recentTests: rep ? (rep.reports || []).map((r) => ({ repo: r.repo, at: r.at, failed: r.failed })) : [], socin: socinLink() ? socinLink().baseUrl : 'chưa đăng nhập', mcpServers: mcp.list().filter((s) => s.enabled).map((s) => s.name) });
       } },
     { name: 'list_apps', title: 'Danh sách ứng dụng', access: 'read', plugin: 'shub', description: 'Liệt kê các ứng dụng trong Socin Studio (id, tên, loại, đang chạy hay không).', inputSchema: obj(), async run() { return short(await appsBrief()); } },
-    { name: 'open_app', title: 'Mở ứng dụng', access: 'edit', plugin: 'shub', description: 'Mở một ứng dụng Socin theo id (xem list_apps): công cụ trong Socin Studio mở ở khung bên cạnh chat, app trên Mac thì mở cửa sổ riêng, S Build Hub tự khởi động nếu chưa chạy.', inputSchema: obj({ id: str('id ứng dụng, ví dụ vps, test, build, zoom, remote, creator, files, github, claude, skills, chat, clean') }, ['id']),
+    { name: 'open_app', title: 'Mở ứng dụng', access: 'edit', plugin: 'shub', description: 'Mở một ứng dụng Socin theo id (xem list_apps, ví dụ terminal là S Terminal): công cụ trong Socin Studio mở ở khung bên cạnh chat, app trên Mac thì mở cửa sổ riêng, S Build Hub tự khởi động nếu chưa chạy.', inputSchema: obj({ id: str('id ứng dụng, ví dụ vps, test, build, zoom, remote, creator, files, github, claude, skills, chat, clean') }, ['id']),
       async run({ id }) {
         const a = (await appsBrief()).find((x) => x.id === id); if (!a) return { text: `Không có ứng dụng "${id}". Dùng list_apps để xem id.`, isError: true };
         if (a.type === 'launch' || (a.type === 'web' && !a.online)) { await hub('POST', '/api/launch', { id }); }
@@ -243,20 +243,26 @@ module.exports = function socinAi({ WS, cfg, json, body, ROOT, fetchImpl, pageFe
 
   // ---------- model trên máy (Ollama) ----------
   const llmCfg = () => AI.cleanLlmConfig(rj(F.llm, {}));
+  const ollamaUrl = () => llmCfg().url;
+  const ramGb = () => Math.round(os.totalmem() / 1024 ** 3);
+  /** Máy này: RAM, hồ sơ (nhỏ/vừa/máy trạm lớn), ngữ cảnh và số lệnh dùng thật. */
+  const machine = () => { const lim = AI.llmLimits(llmCfg(), ramGb()); return { ramGb: ramGb(), arch: os.arch(), profile: lim.profile, numCtx: lim.numCtx, toolsMax: lim.toolsMax }; };
   let pulling = null; let ollamaProc = null; let installJob = null;
   const hasBin = (b) => spawnSync('sh', ['-c', `command -v ${b}`], { encoding: 'utf8', env: { ...process.env, PATH: `${process.env.PATH}:/opt/homebrew/bin:/usr/local/bin` } }).status === 0;
   const appPath = () => ['/Applications/Ollama.app', path.join(os.homedir(), 'Applications', 'Ollama.app')].find((p) => fs.existsSync(p)) || '';
   const ollamaBin = () => { for (const p of ['/opt/homebrew/bin/ollama', '/usr/local/bin/ollama']) if (fs.existsSync(p)) return p; if (hasBin('ollama')) return 'ollama'; const a = appPath(); return a ? path.join(a, 'Contents', 'Resources', 'ollama') : ''; };
   async function listModels() {
-    try { const r = await doFetch(`${AI.OLLAMA_URL}/api/tags`, { signal: AbortSignal.timeout(2000) }); if (!r.ok) return null; const d = await r.json(); return (d.models || []).map((m) => String(m.name || '')).filter(Boolean); } catch { return null; }
+    try { const r = await doFetch(`${ollamaUrl()}/api/tags`, { signal: AbortSignal.timeout(2000) }); if (!r.ok) return null; const d = await r.json(); return (d.models || []).map((m) => String(m.name || '')).filter(Boolean); } catch { return null; }
   }
   async function llmStatus() {
     const config = llmCfg(); const models = await listModels();
     const has = (models || []).some((m) => m === config.model || m === config.model + ':latest');
-    return { config, installed: models !== null || !!ollamaBin(), running: models !== null, models: models || [], ready: models !== null && has, pulling, installing: installJob, brew: hasBin('brew'), choices: AI.LOCAL_MODELS };
+    const remote = !AI.isLocalUrl(config.url);
+    return { config, remote, machine: machine(), installed: remote || models !== null || !!ollamaBin(), running: models !== null, models: models || [], ready: models !== null && has, pulling, installing: installJob, brew: hasBin('brew'), choices: AI.LOCAL_MODELS };
   }
   async function startOllama() {
     if (await listModels()) return;
+    if (!AI.isLocalUrl(ollamaUrl())) bad(`Không tới được Ollama ở ${ollamaUrl()}. Kiểm tra máy đó đang bật, Ollama nghe ngoài 127.0.0.1 (OLLAMA_HOST=0.0.0.0) và cùng mạng (Tailscale).`);
     const a = appPath();
     if (a && process.platform === 'darwin') spawn('open', ['-ga', a], { stdio: 'ignore', detached: true }).unref();
     else { const b = ollamaBin(); if (!b) bad('Chưa cài Ollama. Bấm "Cài Ollama" trước.'); if (!ollamaProc || ollamaProc.exitCode !== null) { ollamaProc = spawn(b, ['serve'], { stdio: 'ignore', detached: true, env: { ...process.env, OLLAMA_HOST: '127.0.0.1:11434' } }); ollamaProc.unref(); } }
@@ -277,7 +283,7 @@ module.exports = function socinAi({ WS, cfg, json, body, ROOT, fetchImpl, pageFe
     pulling = { model, percent: 0, text: 'Bắt đầu tải' };
     (async () => {
       try {
-        const r = await doFetch(`${AI.OLLAMA_URL}/api/pull`, { method: 'POST', body: JSON.stringify({ model, stream: true }) });
+        const r = await doFetch(`${ollamaUrl()}/api/pull`, { method: 'POST', body: JSON.stringify({ model, stream: true }) });
         if (!r.ok || !r.body) throw new Error('Ollama trả về ' + r.status);
         const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = '';
         for (;;) {
@@ -305,23 +311,26 @@ module.exports = function socinAi({ WS, cfg, json, body, ROOT, fetchImpl, pageFe
     return cur && typeof cur.brief === 'string' ? cur.brief : '';
   }
   /** Một lượt model trên máy (Ollama). onDelta: hỏi kiểu stream, báo từng đoạn chữ (trả lời chạy chữ dần). signal: người dùng bấm Dừng. */
-  async function llmChat(messages, tools, context, profile, onDelta, signal, model) {
-    const c = llmCfg(); if (model) c.model = AI.cleanLlmConfig({ model }).model; // model riêng cho một việc (vd S Creator viết kịch bản)
+  /** opts: { system (lời nhắc riêng, vd thợ code tại máy; bỏ luật cốt lõi Socin cho gọn), timeoutMs }. */
+  async function llmChat(messages, tools, context, profile, onDelta, signal, model, opts = {}) {
+    const c = llmCfg(); if (model) c.model = AI.cleanLlmConfig({ model }).model; // model riêng cho một việc / một vai (S Creator, Thư ký, Thợ)
+    const url = c.url; const lim = AI.llmLimits(c, ramGb());
     try {
       await startOllama();
-      const brief = await knowledgeBrief();
+      const brief = opts.system ? '' : await knowledgeBrief();
       const ctx = [brief ? 'Luật cốt lõi của Socin (phải theo):\n' + brief : '', context || ''].filter(Boolean).join('\n\n');
-      const body = AI.ollamaBody(c.model, messages, tools, ctx, profile === 'code' ? CodeCore.CODE_SYSTEM : profile === 'browser' ? BROWSER_SYSTEM : undefined);
-      const names = new Set(AI.localTools(tools).map((t) => t.name));
-      const sig = anySignal(signal, 180000);
+      const body = AI.ollamaBody(c.model, messages, tools, ctx, opts.system || (profile === 'code' ? CodeCore.CODE_SYSTEM : profile === 'browser' ? BROWSER_SYSTEM : undefined), { numCtx: lim.numCtx, toolsMax: lim.toolsMax });
+      const names = new Set(AI.localTools(tools, lim.toolsMax).map((t) => t.name));
+      // model lớn (30B–80B) nạp lần đầu có thể mất cả phút
+      const sig = anySignal(signal, opts.timeoutMs || (lim.profile.id === 'big' ? 600000 : 180000));
       if (onDelta) {
-        const r = await doFetch(`${AI.OLLAMA_URL}/api/chat`, { method: 'POST', body: JSON.stringify({ ...body, stream: true }), signal: sig });
+        const r = await doFetch(`${url}/api/chat`, { method: 'POST', body: JSON.stringify({ ...body, stream: true }), signal: sig });
         if (!r.ok) { const d = await r.json().catch(() => ({})); return { ok: false, error: d.error || 'Ollama trả về ' + r.status }; }
         const acc = AI.ollamaStreamAcc();
         await readLines(r, (line) => { const t = acc.push(line); if (t) onDelta(t); });
         return { ok: true, content: AI.fromOllama(acc.message(), names) };
       }
-      const r = await doFetch(`${AI.OLLAMA_URL}/api/chat`, { method: 'POST', body: JSON.stringify(body), signal: sig });
+      const r = await doFetch(`${url}/api/chat`, { method: 'POST', body: JSON.stringify(body), signal: sig });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) return { ok: false, error: d.error || 'Ollama trả về ' + r.status };
       return { ok: true, content: AI.fromOllama(d.message, names) };
@@ -432,13 +441,29 @@ module.exports = function socinAi({ WS, cfg, json, body, ROOT, fetchImpl, pageFe
   }
   const claudeDesktopPath = () => process.platform === 'darwin' ? path.join(os.homedir(), 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json') : process.platform === 'win32' ? path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'Claude', 'claude_desktop_config.json') : path.join(os.homedir(), '.config', 'Claude', 'claude_desktop_config.json');
   const stdioEntry = () => ({ command: process.execPath, args: [path.join(ROOT, 'mcp-stdio.js')], env: { SHUB_WORKSPACE: WS } });
-  const mcpPub = () => { const c = mcpCfg(); return { enabled: c.enabled, mode: c.mode, toolset: c.toolset, url: `http://127.0.0.1:${cfg.port}/mcp`, token: c.token, log: mcpLog.slice(0, 10), stdio: stdioEntry(), claudeDesktop: claudeDesktopPath(), cursor: { mcpServers: { socin: { url: `http://127.0.0.1:${cfg.port}/mcp`, headers: { Authorization: `Bearer ${c.token}` } } } } }; };
+  const mcpPub = () => { const c = mcpCfg(); return { enabled: c.enabled, mode: c.mode, toolset: c.toolset, url: `http://127.0.0.1:${cfg.port}/mcp`, token: c.token, log: mcpLog.slice(0, 10), stdio: stdioEntry(), claudeDesktop: claudeDesktopPath(), claudeCodeCmd: claudeCodeCmd(), claudeCode: !!claudeBin(), cursor: { mcpServers: { socin: { url: `http://127.0.0.1:${cfg.port}/mcp`, headers: { Authorization: `Bearer ${c.token}` } } } } }; };
   function addToClaudeDesktop() {
     const f = claudeDesktopPath(); let j = {};
     if (fs.existsSync(f)) { try { j = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { bad('File cấu hình Claude Desktop đang lỗi JSON, sửa tay trước: ' + f); } fs.copyFileSync(f, f + '.bak-shub'); }
     j.mcpServers = { ...(j.mcpServers || {}), socin: stdioEntry() };
     fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(j, null, 2));
     return f;
+  }
+
+  // Claude Code: thêm máy chủ MCP "socin" (cầu nối stdio, phạm vi user = mọi thư mục) bằng chính lệnh `claude mcp add`.
+  // Dùng stdio thay HTTP: cấu hình không chứa mã khoá và vẫn chạy khi cổng 4777 bận phải nhảy sang cổng khác.
+  const CC_ENV = () => ({ ...process.env, PATH: `${process.env.PATH}:/opt/homebrew/bin:/usr/local/bin:${path.join(os.homedir(), '.local', 'bin')}:${path.join(os.homedir(), '.claude', 'local')}` });
+  const claudeBin = () => { if (process.env.SHUB_CLAUDE_BIN) return process.env.SHUB_CLAUDE_BIN; const r = spawnSync('sh', ['-c', 'command -v claude'], { encoding: 'utf8', env: CC_ENV() }); return r.status === 0 ? r.stdout.trim() : ''; };
+  const claudeCodeArgs = () => { const e = stdioEntry(); return ['mcp', 'add', 'socin', '--scope', 'user', ...Object.entries(e.env).flatMap(([k, v]) => ['-e', `${k}=${v}`]), '--', e.command, ...e.args]; };
+  const shq = (a) => (/^[\w@%+=:,./-]+$/.test(a) ? a : `'${String(a).replace(/'/g, `'\\''`)}'`);
+  const claudeCodeCmd = () => ['claude', ...claudeCodeArgs()].map(shq).join(' ');
+  function addToClaudeCode() {
+    const bin = claudeBin(); if (!bin) bad('Chưa cài Claude Code (lệnh claude). Cài xong rồi bấm lại, hoặc chép lệnh bên dưới chạy trong Terminal.');
+    const opt = { encoding: 'utf8', env: CC_ENV(), cwd: os.homedir(), timeout: 30000 };
+    spawnSync(bin, ['mcp', 'remove', 'socin', '--scope', 'user'], opt); // có bản cũ (vd HTTP dán tay) thì thay
+    const r = spawnSync(bin, claudeCodeArgs(), opt);
+    if (r.status !== 0) bad('Claude Code báo lỗi: ' + String(r.stderr || r.stdout || r.error || '').trim().slice(0, 300));
+    return String(r.stdout || '').trim().slice(0, 300);
   }
 
   // ---------- lưu trữ ----------
@@ -600,6 +625,7 @@ module.exports = function socinAi({ WS, cfg, json, body, ROOT, fetchImpl, pageFe
         if (b.newToken) c.token = crypto.randomBytes(24).toString('base64url');
         saveMcp(c); return json(res, 200, mcpPub()), true;
       }
+      if (r === 'gateway/claude-code' && post) { ensureToken(); const c = mcpCfg(); if (!c.enabled) { c.enabled = true; saveMcp(c); } const out = addToClaudeCode(); return json(res, 200, { ok: true, out, note: 'Đã thêm "socin" vào Claude Code (mọi thư mục). Mở phiên claude mới, gõ /mcp để thấy Socin.' }), true; }
       if (r === 'gateway/claude-desktop' && post) { ensureToken(); const f = addToClaudeDesktop(); return json(res, 200, { ok: true, path: f, note: 'Khởi động lại Claude Desktop để thấy Socin.' }), true; }
       return json(res, 404, { error: 'not found' }), true;
     } catch (e) { return json(res, [401, 409, 413, 429, 502].includes(e.code) ? e.code : 400, { error: String(e.message || e) }), true; }
@@ -607,7 +633,7 @@ module.exports = function socinAi({ WS, cfg, json, body, ROOT, fetchImpl, pageFe
   handler.onListen = (port) => { try { wj(F.run, { url: `http://127.0.0.1:${port}/mcp`, pid: process.pid }, 0o600); } catch {} };
   /** Ngân sách ngữ cảnh dự án: model nhỏ trên máy (chế độ Trên máy, hoặc chưa đăng nhập Socin) thì gọn hơn. */
   handler.budget = () => (llmCfg().mode === 'local' || !socinLink() ? 'small' : 'large');
-  handler.callTool = callTool; handler.allTools = allTools; handler.setGate = (g) => { gate = g; }; handler.policies = policies; handler.ask = ask; handler.socinAgent = socinAgent; handler.socinPing = socinPing; handler.socinLinked = () => !!socinLink(); handler.llmChat = llmChat; handler.listModels = listModels; handler.llmStatus = llmStatus; handler.register = register; handler.projects = projects; handler.rpc = rpc; handler.mcp = mcp;
+  handler.callTool = callTool; handler.allTools = allTools; handler.setGate = (g) => { gate = g; }; handler.policies = policies; handler.ask = ask; handler.socinAgent = socinAgent; handler.socinPing = socinPing; handler.socinLinked = () => !!socinLink(); handler.ollamaUrl = ollamaUrl; handler.machine = machine; handler.llmChat = llmChat; handler.listModels = listModels; handler.llmStatus = llmStatus; handler.register = register; handler.projects = projects; handler.rpc = rpc; handler.mcp = mcp;
   return handler;
 };
 module.exports.PLUGINS_OFFLINE = PLUGINS_OFFLINE;

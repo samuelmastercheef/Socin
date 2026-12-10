@@ -63,6 +63,7 @@ Lần đầu mở, chọn một trong hai:
 | 🔀 | [Flow và Agent](docs/HUONG-DAN.md#flow-và-agent-socin-studio) | Luồng việc kéo thả, agent riêng theo vai trò, nhóm agent (lần lượt, song song, làm – duyệt, tranh luận) |
 | 🌐 | [Trình duyệt](docs/HUONG-DAN.md#trình-duyệt-tiện-ích-socin-cho-chromeedge) | Tiện ích Chrome/Edge: đọc trang, điền form, lấy bảng ra CSV, xin phép từng trang |
 | 🔌 | [Plugin và MCP](docs/HUONG-DAN.md#plugin-và-mcp) | Gọi máy chủ MCP khác (S Draw, Blender, Figma, GitHub…); mở cổng MCP để Claude Desktop, Cursor, VS Code dùng công cụ Socin |
+| ⌨️ | [S Terminal](docs/HUONG-DAN.md#s-terminal-terminal-ngay-trong-studio) | Terminal ngay trong Studio: nhiều phiên, lệnh nhanh, AI chạy lệnh khi bạn đồng ý từng lệnh |
 | 🖥️ | [Máy trạm](docs/HUONG-DAN.md#máy-trạm-chat-với-studio-này-từ-máy-khác) | Chat với Studio trên máy này từ điện thoại hay laptop khác, không mở cổng |
 | 🧰 | [Công cụ đi kèm](docs/HUONG-DAN.md#công-cụ-đi-kèm) | Socin CI, S Test Hub, S VPS, S GitHub, S Creator, S Remote, Kho file… |
 

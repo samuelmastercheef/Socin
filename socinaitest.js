@@ -34,6 +34,16 @@ const req = (p, o, headers = {}) => new Promise((res) => { const rq = http.reque
   const ob = A.ollamaBody('qwen3.5:4b', [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }], [{ name: 'hub_status', description: 'x', input_schema: { type: 'object' } }], 'ctx');
   ok(ob.model === 'qwen3.5:4b' && ob.messages[0].role === 'system' && /Socin AI/.test(ob.messages[0].content) && ob.tools[0].function.name === 'hub_status', 'gói Ollama đúng dạng, mặc định Qwen3.5 4B');
   ok(A.cleanLlmConfig({ mode: 'x', model: 'bad model!' }).model === 'qwen3.5:4b' && A.cleanLlmConfig({}).mode === 'auto', 'cấu hình model mặc định');
+  // máy trạm lớn: hồ sơ theo RAM, ngữ cảnh chỉnh được, Ollama ở máy khác
+  ok(A.machineProfile(16).id === 'small' && A.machineProfile(32).id === 'mid' && A.machineProfile(96).id === 'big' && A.machineProfile(96).worker === 'qwen3.6:35b-a3b-coding' && A.machineProfile(96).clerk === 'qwen3-coder:30b', 'hồ sơ máy theo RAM (96 GB = máy trạm lớn, thợ Qwen3.6 coding, thư ký Qwen3 Coder 30B)');
+  ok(A.llmLimits({}, 96).numCtx === 65536 && A.llmLimits({ numCtx: 32768 }, 96).numCtx === 32768 && A.llmLimits({}, 16).numCtx === 16384, 'ngữ cảnh: theo máy (64K) hoặc chọn tay');
+  ok(A.cleanLlmConfig({ numCtx: 999 }).numCtx === 4096 && A.cleanLlmConfig({ numCtx: 1e9 }).numCtx === 262144, 'ngữ cảnh giới hạn 4K–256K');
+  ok(A.cleanLlmConfig({ url: 'http://mac-studio:11434/' }).url === 'http://mac-studio:11434' && A.cleanLlmConfig({ url: 'http://u:p@x/evil' }).url === A.OLLAMA_URL && A.cleanLlmConfig({ url: 'file:///etc' }).url === A.OLLAMA_URL, 'địa chỉ Ollama: nhận máy khác, chặn tài khoản/đường dẫn lạ');
+  ok(A.isLocalUrl('http://127.0.0.1:11434') && !A.isLocalUrl('http://mac-studio:11434'), 'phân biệt Ollama trên máy và máy khác');
+  ok(A.cleanLlmConfig({ model: 'qwen3.6:35b-a3b-coding' }).model === 'qwen3.6:35b-a3b-coding' && A.LOCAL_MODELS.some((m) => m.id === 'qwen3-coder:30b' && m.big) && !A.LOCAL_MODELS.some((m) => m.id === 'qwen3-coder-next'), 'có model lớn cho máy 64 GB+');
+  const many = Array.from({ length: 100 }, (_, i) => ({ name: 't' + i, description: 'x', input_schema: { type: 'object' } }));
+  const big = A.ollamaBody('qwen3-coder:30b', [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }], many, '', 'SYS', { numCtx: 65536, toolsMax: 80 });
+  ok(big.options.num_ctx === 65536 && big.tools.length === 80 && A.ollamaBody('m', [], many, '').tools.length === 40, 'máy lớn: ngữ cảnh 64K, 80 lệnh; mặc định vẫn 16K, 40 lệnh');
   const ctx = A.contextText({ project: { name: 'VPS khách', instructions: 'Luôn kiểm tra trước', notes: [{ title: 'Quy trình', text: 'B1...' }] } });
   ok(/VPS khách/.test(ctx) && /Luôn kiểm tra/.test(ctx) && /Quy trình/.test(ctx), 'ngữ cảnh dự án gồm hướng dẫn và tài liệu');
   ok(parseRpcBody('event: message\ndata: {"jsonrpc":"2.0","id":3,"result":{"x":1}}\n\n', 'text/event-stream', 3).result.x === 1, 'đọc trả lời MCP dạng SSE');
@@ -162,6 +172,7 @@ socin.listen(0, () => fakeMcp.listen(0, async () => {
     const gw = (await req('/api/ai/gateway', { enabled: true })).j;
     ok(gw.enabled && gw.token.length >= 24 && /\/mcp$/.test(gw.url), 'bật cổng MCP, sinh mã khoá');
     ok((await req('/mcp', { jsonrpc: '2.0', id: 1, method: 'initialize' })).s === 401, 'cổng MCP cần mã khoá');
+    ok(/^claude mcp add socin --scope user -e SHUB_WORKSPACE=\S+ -- \S+ \S*mcp-stdio\.js$/.test(gw.claudeCodeCmd) && !gw.claudeCodeCmd.includes(gw.token), 'lệnh cài cho Claude Code: stdio, phạm vi user, không chứa mã khoá');
     const H = { Authorization: 'Bearer ' + gw.token };
     const ini = await req('/mcp', { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } }, H);
     ok(ini.j.result.serverInfo.name === 'socin-hub', 'initialize qua cổng MCP');

@@ -934,6 +934,16 @@ function renderToolPop(q) {
 function renderModelBtn() { const m = S.llm ? S.llm.config.mode : 'auto'; $('modelBtn').textContent = 'Model: ' + MODE_LABEL[m]; }
 $('modelBtn').onclick = async () => { if (!$('modelPop').hidden) { $('modelPop').hidden = true; return; } $('toolPop').hidden = true; await refreshLlm(); renderModelPop(); };
 let pollT = null;
+/** Máy này (hồ sơ theo RAM), ngữ cảnh, địa chỉ Ollama (máy khác qua Tailscale), model gõ tay. */
+function machineBox(l) {
+  const m = l.machine; if (!m) return '';
+  const ctx = l.config.numCtx || 0; const k = (n) => Math.round(n / 1024) + 'K';
+  return `<h4>Máy này</h4><div class="sm">${m.ramGb} GB RAM · ${esc(m.profile.label)} · ngữ cảnh ${k(m.numCtx)} · tối đa ${m.toolsMax} lệnh${m.profile.id === 'big' ? ` · gợi ý thợ code <b>${esc(m.profile.worker)}</b>, thư ký <b>${esc(m.profile.clerk)}</b>` : ''}</div>
+    <div class="row sm"><label>Ngữ cảnh <select id="llmCtx"><option value="0" ${!ctx ? 'selected' : ''}>Theo máy (${k(m.profile.numCtx)})</option>${(A.CTX_CHOICES || []).map((n) => `<option value="${n}" ${ctx === n ? 'selected' : ''}>${k(n)}</option>`).join('')}</select></label></div>
+    <div class="row sm"><input id="llmModelIn" placeholder="Model khác (tên trong ollama list)" value="${A.LOCAL_MODELS.some((x) => x.id === l.config.model) ? '' : esc(l.config.model)}" style="flex:1;min-width:150px;padding:5px 8px;font-size:12.5px"><button class="ghost sm" id="llmModelSave">Dùng</button></div>
+    <div class="row sm"><input id="llmUrl" value="${esc(l.config.url || '')}" placeholder="http://127.0.0.1:11434" style="flex:1;min-width:150px;padding:5px 8px;font-size:12.5px"><button class="ghost sm" id="llmUrlSave">Lưu địa chỉ</button></div>
+    <div class="sm mut">${l.remote ? '⚠ Đang dùng Ollama ở máy khác: câu hỏi và mã gửi tới máy đó. Chỉ dùng trong mạng riêng (Tailscale).' : 'Ollama ở máy khác (vd Mac Studio qua Tailscale): nhập http://tên-máy:11434, máy đó chạy Ollama với OLLAMA_HOST=0.0.0.0.'}</div>`;
+}
 function renderModelPop() {
   const l = S.llm; const pop = $('modelPop'); pop.hidden = false;
   if (!l) { pop.innerHTML = '<p class="mut">Không đọc được trạng thái model.</p>'; return; }
@@ -951,9 +961,14 @@ function renderModelPop() {
     <h4>AI Socin</h4><div class="sm">${socinLine}${!S.account.linked ? ' <a href="#" id="llmLogin">Đăng nhập</a>' : ''}</div>
     <h4>Model trên máy (Ollama)</h4>
     <div class="modes" style="grid-template-columns:1fr 1fr">${A.LOCAL_MODELS.map((m) => `<div class="opt ${l.config.model === m.id ? 'on' : ''}" data-model="${esc(m.id)}"><b>${esc(m.label)}${m.recommended ? ' · đề xuất' : ''}${l.models.some((x) => x === m.id || x === m.id + ':latest') ? ' ✓' : ''}</b><span>${m.sizeGb} GB tải · ~${m.ramGb} GB RAM. ${esc(m.note)}</span></div>`).join('')}</div>
-    ${local}${l.installing && !l.installing.running && l.installing.text ? `<div class="sm ${l.installing.ok ? '' : 'err'}">${esc(l.installing.text)}</div>` : ''}`;
+    ${local}${l.installing && !l.installing.running && l.installing.text ? `<div class="sm ${l.installing.ok ? '' : 'err'}">${esc(l.installing.text)}</div>` : ''}
+    ${machineBox(l)}`;
   pop.querySelectorAll('[data-m]').forEach((el) => { el.onclick = async () => { S.llm = await api('POST', '/api/ai/llm/config', { mode: el.dataset.m }); renderModelBtn(); renderModelPop(); }; });
   pop.querySelectorAll('[data-model]').forEach((el) => { el.onclick = async () => { S.llm = await api('POST', '/api/ai/llm/config', { model: el.dataset.model }); renderModelPop(); }; });
+  const saveMachine = async (patch) => { S.llm = await api('POST', '/api/ai/llm/config', patch).catch((er) => { alert(er.message); return S.llm; }); renderModelPop(); };
+  const mc = $('llmCtx'); if (mc) mc.onchange = () => saveMachine({ numCtx: Number(mc.value) });
+  const mu = $('llmUrlSave'); if (mu) mu.onclick = () => saveMachine({ url: $('llmUrl').value.trim() || 'http://127.0.0.1:11434' });
+  const mm = $('llmModelSave'); if (mm) mm.onclick = () => { const v = $('llmModelIn').value.trim(); if (v) saveMachine({ model: v }); };
   const bind = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
   bind('llmLogin', (e) => { e.preventDefault(); openLogin(); });
   bind('llmInstall', async () => { S.llm = await api('POST', '/api/ai/llm/install'); renderModelPop(); poll(); });
@@ -1036,6 +1051,11 @@ function libHtml(lib) {
       ${p.needs.length ? `<p class="mut sm">Cần: ${esc(p.needs.join(' · '))}</p>` : ''}
       <div class="ft"><button class="${p.enabled ? 'ghost' : 'cta'} sm" data-libtog="${esc(p.id)}" data-on="${p.enabled ? 0 : 1}">${p.enabled ? 'Tắt' : 'Bật'}</button>${p.ui ? `<a class="sm" href="${esc(p.ui)}">Mở màn hình</a>` : ''}</div></div>`).join('')}</div>`;
 }
+/** Mẫu cấu hình HTTP cho cổng MCP: Cursor/Windsurf dùng mcpServers + url; VS Code dùng servers + type "http". token '' = che. */
+function gwHttp(gw, kind, token) {
+  const headers = { Authorization: 'Bearer ' + (token || '••••••') };
+  return kind === 'vscode' ? { servers: { socin: { type: 'http', url: gw.url, headers } } } : { mcpServers: { socin: { url: gw.url, headers } } };
+}
 async function renderPlugins() {
   const el = $('v-plugins');
   el.innerHTML = '<div class="page"><div class="pagein"><p class="mut">Đang tải…</p></div></div>';
@@ -1069,7 +1089,11 @@ async function renderPlugins() {
       <label>Bộ lệnh đưa cho AI bên ngoài<select id="gwSet"><option value="all" ${gw.toolset === 'all' ? 'selected' : ''}>Đủ: mọi lệnh như trước (tốn token nhất)</option><option value="lean" ${gw.toolset === 'lean' ? 'selected' : ''}>Vừa: lệnh lõi + plugin đang dùng, plugin khác gọi qua thư viện</option><option value="compact" ${gw.toolset === 'compact' ? 'selected' : ''}>Gọn: 4 lệnh gốc (socin_find, socin_run…), ít token nhất</option></select></label>
       <label>Quyền của AI bên ngoài<select id="gwMode"><option value="read" ${gw.mode === 'read' ? 'selected' : ''}>Chỉ xem</option><option value="edit" ${gw.mode === 'edit' ? 'selected' : ''}>Xem và thao tác (không triển khai, không tạo bài)</option><option value="full" ${gw.mode === 'full' ? 'selected' : ''}>Đầy đủ (cả triển khai VPS, tạo bài nháp Socin)</option></select></label>
       <div class="sm"><b>Claude Desktop</b> (stdio, không lộ mã khoá trong file cấu hình): <button class="ghost sm" id="gwClaude">Thêm vào Claude Desktop</button> <span class="mut" id="gwClaudeRes"></span><pre>${esc(JSON.stringify({ mcpServers: { socin: gw.stdio } }, null, 2))}</pre></div>
-      <div class="sm"><b>Cursor, Claude Code, Windsurf, VS Code</b> (HTTP): địa chỉ <code>${esc(gw.url)}</code>, header <code>Authorization: Bearer …</code> <button class="ghost sm" id="gwShow">Hiện mã khoá</button> <button class="ghost sm" id="gwNew">Đổi mã khoá</button><pre id="gwCursor">${esc(JSON.stringify({ mcpServers: { socin: { url: gw.url, headers: { Authorization: 'Bearer ••••••' } } } }, null, 2))}</pre></div>
+      <div class="sm"><b>Claude Code</b> (stdio, mọi thư mục, không lộ mã khoá): <button class="${gw.claudeCode ? 'cta' : 'ghost'} sm" id="gwCC">Thêm vào Claude Code</button> <span class="mut" id="gwCCRes">${gw.claudeCode ? '' : 'Máy này chưa có lệnh claude: cài Claude Code rồi bấm, hoặc chép lệnh dưới chạy trong Terminal.'}</span><pre>${esc(gw.claudeCodeCmd || '')}</pre></div>
+      <div class="sm"><b>Cursor, Windsurf, VS Code</b> (HTTP): địa chỉ <code>${esc(gw.url)}</code>, header <code>Authorization: Bearer …</code> <button class="ghost sm" id="gwShow">Hiện mã khoá</button> <button class="ghost sm" id="gwNew">Đổi mã khoá</button>
+        <div class="mut">Cursor, Windsurf (~/.cursor/mcp.json, mcp_config.json):</div><pre id="gwCursor">${esc(JSON.stringify(gwHttp(gw, 'cursor', ''), null, 2))}</pre>
+        <div class="mut">VS Code (.vscode/mcp.json, hoặc lệnh MCP: Add Server):</div><pre id="gwVsc">${esc(JSON.stringify(gwHttp(gw, 'vscode', ''), null, 2))}</pre>
+        <div class="mut">Cổng 4777 bận thì Studio tự nhảy sang cổng khác và mẫu HTTP phải sửa lại; Claude Code/Desktop dùng stdio nên không bị.</div></div>
       <div class="sm mut"><b>ChatGPT</b> chỉ kết nối máy chủ MCP qua https công khai, chưa gọi thẳng được vào máy này; dùng Claude Desktop hoặc Cursor, hoặc mở cổng qua đường hầm (Tailscale Funnel, Cloudflare Tunnel) nếu thật sự cần.</div>
       ${gw.log && gw.log.length ? `<div class="sm mut">Gọi gần đây: ${gw.log.map((l) => `${esc(l.tool)} ${l.ok ? '✓' : '✗'} ${new Date(l.at).toLocaleTimeString('vi-VN')}`).join(' · ')}</div>` : ''}
     </div>` : ''}
@@ -1101,7 +1125,8 @@ async function renderPlugins() {
     $('gwMode').onchange = async (e) => { await api('POST', '/api/ai/gateway', { mode: e.target.value }); };
     $('gwSet').onchange = async (e) => { await api('POST', '/api/ai/gateway', { toolset: e.target.value }); };
     $('gwClaude').onclick = async () => { try { const r = await api('POST', '/api/ai/gateway/claude-desktop'); $('gwClaudeRes').textContent = r.error ? r.error : `Đã ghi ${r.path}. ${r.note}${gw.enabled ? '' : ' Nhớ bật cổng.'}`; } catch (e) { $('gwClaudeRes').textContent = e.message; } };
-    $('gwShow').onclick = async () => { const g = await api('GET', '/api/ai/gateway'); $('gwCursor').textContent = JSON.stringify(g.cursor, null, 2); };
+    $('gwShow').onclick = async () => { const g = await api('GET', '/api/ai/gateway'); $('gwCursor').textContent = JSON.stringify(gwHttp(g, 'cursor', g.token), null, 2); $('gwVsc').textContent = JSON.stringify(gwHttp(g, 'vscode', g.token), null, 2); };
+    $('gwCC').onclick = async () => { const b = $('gwCC'); b.disabled = true; $('gwCCRes').textContent = 'Đang thêm…'; try { const r = await api('POST', '/api/ai/gateway/claude-code'); $('gwCCRes').textContent = r.error ? r.error : r.note; if (!gw.enabled) renderPlugins(); } catch (e) { $('gwCCRes').textContent = e.message; } b.disabled = false; };
     $('gwNew').onclick = async () => { if (!confirm('Đổi mã khoá? Client HTTP đang dùng mã cũ phải cập nhật lại.')) return; await api('POST', '/api/ai/gateway', { newToken: true }); renderPlugins(); };
   }
 }
