@@ -160,7 +160,7 @@ const until = async (fn, ms = 5000) => { for (let i = 0; i < ms / 50; i++) { con
   // nạp 3 tệp liên tiếp khi job nhúng đầu còn chạy: tệp sau không bị bỏ qua, chế độ vẫn là tìm kiếm lai
   {
     const p3 = proj.createProject({ name: 'Nạp nhiều tệp' }); embedDelay = 120;
-    const waitIdle = async () => { for (let i = 0; i < 100; i++) { await new Promise((r) => setTimeout(r, 50)); const st = proj.ragStatus(p3.id); if (!(st.job && st.job.running)) return st; } return proj.ragStatus(p3.id); };
+    const waitIdle = async () => { for (let i = 0; i < 200; i++) { await new Promise((r) => setTimeout(r, 50)); const st = proj.ragStatus(p3.id); if (!(st.job && st.job.running) && st.embedded === st.chunks && st.chunks >= 3) return st; } return proj.ragStatus(p3.id); }; // chờ tới 10 giây (máy CI bận)
     proj.addFile(p3.id, 'a.md', '# Gia hạn\nKhách gia hạn VPS ngày 5 hằng tháng.');
     await new Promise((r) => setTimeout(r, 90)); // job đầu đang gọi Ollama
     proj.addFile(p3.id, 'b.md', '# Sao lưu\nServer sao lưu mỗi đêm ở Singapore.');
