@@ -24,11 +24,12 @@ const DEFAULT_APPS = [
   { id: 'remote', name: 'S Remote', icon: '🖱', type: 'internal', path: '/remote.html', desc: 'Điều khiển máy Windows của bạn từ Mac này: bấm Kết nối là vào (RustDesk qua Tailscale)' },
   { id: 'browser', name: 'Trình duyệt Socin', icon: '🌐', type: 'internal', path: '/browser.html', desc: 'Tiện ích Chrome/Edge: AI đọc trang, bấm, điền form, lấy dữ liệu ra CSV theo lời bạn' },
   { id: 'skills', name: 'Skill & MCP', icon: '🧩', type: 'internal', path: '/skills.html', desc: 'Thư viện skill và lệnh MCP theo từng sản phẩm Socin: xem, tìm, bật tắt' },
+  { id: 'terminal', name: 'S Terminal', icon: '⌨️', type: 'internal', path: '/terminal.html', desc: 'Terminal ngay trong Studio: nhiều phiên, menu lệnh nhanh, AI chạy lệnh khi bạn đồng ý' },
 ];
 const APPS = Array.isArray(cfg.apps) && cfg.apps.length ? [...cfg.apps] : [...DEFAULT_APPS];
 if (!APPS.some((a) => a.id === 'vps')) APPS.splice(2, 0, DEFAULT_APPS.find((a) => a.id === 'vps'));
 if (!APPS.some((a) => a.id === 'ci')) { const i = APPS.findIndex((a) => a.id === 'test'); APPS.splice(i >= 0 ? i : 0, 0, DEFAULT_APPS.find((a) => a.id === 'ci')); }
-for (const id of ['github', 'files', 'claude', 'creator', 'zoom', 'remote', 'browser', 'skills']) if (!APPS.some((a) => a.id === id)) { const i = APPS.findIndex((a) => a.id === 'vps'); APPS.splice(i >= 0 ? i + 1 : APPS.length, 0, DEFAULT_APPS.find((a) => a.id === id)); }
+for (const id of ['github', 'files', 'claude', 'creator', 'zoom', 'remote', 'browser', 'skills', 'terminal']) if (!APPS.some((a) => a.id === id)) { const i = APPS.findIndex((a) => a.id === 'vps'); APPS.splice(i >= 0 ? i + 1 : APPS.length, 0, DEFAULT_APPS.find((a) => a.id === id)); }
 const appById = (id) => APPS.find((a) => a.id === id);
 const WS = expand(cfg.workspace);
 const REPOS = path.join(WS, 'repos');
@@ -380,12 +381,18 @@ aiHandle.proj = projHandle; aiHandle.projectContext = projHandle.contextFor;
 const threadHandle = require('./socinthreads')({ WS, json, body, ai: aiHandle, proj: projHandle, flow: flowHandle });
 // Nhập dự án từ AI khác (Claude, ChatGPT, Gemini, dán tay)
 const importHandle = require('./socinimport')({ json, ai: aiHandle, proj: projHandle, threads: threadHandle });
-const stationHandle = require('./station')({ WS, cfg, json, body, ai: aiHandle, code: codeHandle });
+// Lễ tân: model trên máy (đang nạp sẵn) đọc tin đầu vào, phân tích, phân loại rồi chọn AI nhận việc
+const intakeHandle = require('./socinintake')({ WS, json, body, ai: aiHandle });
+const stationHandle = require('./station')({ WS, cfg, json, body, ai: aiHandle, code: codeHandle, proj: projHandle });
+// Máy trạm (chat từ app.socin.org/station): qua lễ tân rồi vai Điều phối (Claude trước), không đi thẳng model trên máy
+stationHandle.setRouting({ roles: rolesHandle, intake: intakeHandle });
 // Tiện ích Socin trên Chrome/Edge (extension/socin-browser): ghép cặp, hỏi model, nhận việc từ chat/Agent/Flow/MCP
 const browserHandle = require('./socinbrowser')({ WS, json, body, ai: aiHandle });
 // Điều khiển ứng dụng máy tính qua agent-desktop (tuỳ chọn, mặc định tắt, mỗi thao tác hỏi người dùng)
 const desktopHandle = require('./socindesktop')({ WS, json, body, ai: aiHandle });
 // Thư viện plugin: plugins/<id>/socin-plugin.json; lệnh plugin cất trong thư viện, AI gọi khi cần (socin_find, socin_run)
+// S Terminal: terminal trong Studio (nhóm Công cụ), lệnh terminal_run cho AI luôn hỏi trước
+const termHandle = require('./socinterminal')({ WS, json, body, ai: aiHandle });
 const pluginsHandle = require('./plugins')({ WS, ROOT, json, body, ai: aiHandle });
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -411,9 +418,11 @@ const server = http.createServer(async (req, res) => {
     if (await codeHandle(req, res, u)) return;
     if (await rolesHandle(req, res, u)) return;
     if (await memoryHandle(req, res, u)) return;
+    if (await intakeHandle(req, res, u)) return;
     if (await stationHandle(req, res, u)) return;
     if (await browserHandle(req, res, u)) return;
     if (await desktopHandle(req, res, u)) return;
+    if (await termHandle(req, res, u)) return;
     if (await projHandle(req, res, u)) return;
     if (await threadHandle(req, res, u)) return;
     if (await importHandle(req, res, u)) return;
