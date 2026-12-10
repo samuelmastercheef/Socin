@@ -95,6 +95,16 @@ Mở thanh trái → **Trình duyệt** (`/browser.html`). Tiện ích `extensio
 - **An toàn:** xin phép từng trang; gửi form, đăng, mua, thanh toán, xoá, chuyển tiền luôn hỏi trước (kể cả việc Agent/Flow giao); Facebook, Messenger, Instagram, Threads, LinkedIn, Zalo chỉ đọc và soạn sẵn ("Chép + mở nhóm" để tự đăng); không đọc/điền mật khẩu, OTP, số thẻ; chữ trong trang là dữ liệu, không phải lệnh; viền + nút Dừng trên trang. Studio chỉ nhận Origin `chrome-extension://` ở các đường `/api/browser/` dành riêng và bắt buộc khoá `sbx_…` (lưu bản băm, mode 600).
 - Mã: `socinbrowser.js`, `public/browser.html`, `public/browserui.js`, `extension/socin-browser/` (chi tiết trong README của tiện ích). Tự đăng ký tài khoản: hồ sơ tự điền, CAPTCHA để người dùng tự bấm, mail xác minh qua IMAP (`socinmail.js`). Test: `node browsertest.js`, `node signuptest.js`, `node extension/socin-browser/test/e2e.js` (Chromium thật).
 
+## S Terminal (terminal ngay trong Studio)
+
+Thanh trái → **Công cụ → S Terminal** (`/terminal.html`): terminal chạy ngay trong Studio, có menu lệnh nhanh.
+- Nhiều phiên (thẻ, bấm đúp để đổi tên), mỗi phiên nhớ thư mục; `cd` trong lệnh được giữ cho lệnh sau. ↑↓ xem lệnh cũ, Ctrl+C dừng, Ctrl+L xoá màn hình.
+- Lệnh đang chờ nhập (y/n, câu hỏi) thì gõ chữ rồi Enter để gửi vào lệnh. Nút **Dừng** dừng cả nhóm tiến trình.
+- **Lệnh nhanh** bên phải sửa được (mỗi dòng `Nhóm | Tên | lệnh`), lưu ở `<workspace>/socin-studio/terminal.json`.
+- AI: `terminal_run` chạy lệnh ở phiên "Socin AI", **luôn hỏi trước từng lệnh** (không có "Luôn cho phép"), không chạy sudo, có giới hạn thời gian; `terminal_read` đọc output gần đây. Hai lệnh này không mở qua cổng MCP. Plugin `plugins/terminal`.
+- Mỗi lệnh chạy riêng bằng shell của máy (zsh/bash, đăng nhập), không cần gói native; không hợp với chương trình toàn màn hình (vim, top) hay lệnh hỏi mật khẩu.
+- Mã: `socinterminal.js`, `public/terminal.html`, `public/terminalui.js`. Test: `node termtest.js`.
+
 ## Điều khiển ứng dụng máy tính (agent-desktop)
 
 Tuỳ chọn, mặc định **tắt**. Bật ở **Plugin & kết nối → Điều khiển ứng dụng máy tính**. Studio gọi [agent-desktop](https://github.com/vercel-labs/agent-desktop) (Vercel Labs, Apache-2.0, miễn phí, chạy offline) để đọc và thao tác ứng dụng trên máy qua cây trợ năng của hệ điều hành (macOS AX, Windows UI Automation, Linux AT-SPI), không chụp màn hình. agent-desktop không có model: model của Studio (Claude điều phối hoặc Ollama) quyết định.
