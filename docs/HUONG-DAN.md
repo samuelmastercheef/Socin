@@ -151,6 +151,7 @@ Mở thanh trái → **Máy trạm** (`/station.html`). Máy này thành máy tr
 - **Ghép cặp một lần:** đã đăng nhập Socin thì bấm **Bật máy trạm**; chưa thì tạo mã ở Socin → Máy trạm và nhập vào đây. Khoá máy trạm (`sts_…`) lưu ở `<workspace>/socin-studio/station.json` (mode 600), tách khỏi khoá S Creator. **Gỡ ghép cặp** thu hồi khoá trên Socin.
 - **An toàn:** đặt quyền tối đa cho máy khác (Chỉ xem / Xem và thao tác / Đầy đủ), bật/tắt Socin Code cho máy khác. Lệnh `files`/`paid`, sửa file, chạy lệnh, commit luôn gửi thẻ **Cho phép** về máy đang chat (15 phút không trả lời thì từ chối). Trang Máy trạm có nhật ký việc được giao và nút Dừng.
 - Mã: `station.js`, `public/station.html`, `public/stationui.js`. Cần máy chủ Socin bản 0.168.0 trở lên. Test: `node stationtest.js`.
+- **Nguồn AI cho cổng API AI của Socin** (tắt sẵn): tích **Cho Socin dùng model trên máy này làm nguồn AI**, chọn model cho dùng và số yêu cầu cùng lúc (1–4). Dự án khác gọi `/api/integration/ai/v1` của máy chủ Socin (chuẩn OpenAI, khoá Socin cấp); Socin chuyển yêu cầu chat/nhúng xuống qua kết nối máy trạm, máy này gọi Ollama `/v1/chat/completions` hoặc `/v1/embeddings` rồi gửi kết quả lên. Không kèm lệnh, file hay dự án nào của máy. Quá số lượt cùng lúc thì báo bận để Socin chuyển dự phòng. Cần máy chủ Socin 0.192.0 trở lên.
 
 ## Công cụ đi kèm
 

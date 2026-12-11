@@ -38,8 +38,9 @@ socin.listen(0, async () => {
     st = (await req('/api/remote/status')).j; ok(st.link && st.link.baseUrl === SU && !JSON.stringify(st).includes(SPCR), 'liên kết theo S Creator, không lộ khoá');
     const d = await req('/api/remote/devices'); ok(d.s === 200 && d.j.devices[0].target === DEV.target, 'lấy danh sách máy từ Socin');
     ok((await req('/api/remote/connect', { target: 'evil; rm -rf /' })).s === 400, 'địa chỉ kết nối lạ bị chặn');
-    ok((await req('/api/remote/connect', { target: DEV.target })).s === 200, 'bấm Kết nối'); await sleep(300);
-    ok(fs.readFileSync(OPENLOG, 'utf8').includes('rustdesk://connection/new/100.101.102.103'), 'mở RustDesk đúng địa chỉ');
+    ok((await req('/api/remote/connect', { target: DEV.target })).s === 200, 'bấm Kết nối');
+    for (let i = 0; i < 50 && !fs.existsSync(OPENLOG); i++) await sleep(100); // lệnh open giả chạy nền, máy CI bận có thể chậm hơn 300 ms
+    ok(fs.existsSync(OPENLOG) && fs.readFileSync(OPENLOG, 'utf8').includes('rustdesk://connection/new/100.101.102.103'), 'mở RustDesk đúng địa chỉ');
     ok((await req('/api/remote/devices', { name: '' })).s === 400, 'Socin báo lỗi đầu vào → 400');
     const c = await req('/api/remote/devices', { name: 'Laptop', mode: 'tailscale' });
     ok(c.s === 201 && c.j.installer.filename === INST.installer.filename && lastBody.name === 'Laptop', 'thêm máy, nhận bộ cài');
