@@ -6,6 +6,8 @@
 
 <p align="center"><a href="LICENSE">AGPL-3.0</a> · Node 18+ · macOS, Windows, Linux · <a href="https://socin.org">socin.org</a></p>
 
+[![M8ven Score](https://m8ven.ai/badge/mcp/samuelmastercheef/socin)](https://m8ven.ai/mcp/samuelmastercheef/socin?s=readme)
+
 <p align="center"><img src="docs/screenshot.png" width="860" alt="Socin Studio"></p>
 
 ---
