@@ -217,6 +217,8 @@ Lần đầu dùng model trên máy: bấm **Cài Ollama** (Homebrew trên macOS
 - Cổng MCP mặc định tắt và cần mã Bearer.
 - Xem, đổi cổng MCP và thêm, bật tắt, gỡ máy chủ MCP cần **mã giao diện** (`uiauth.js`, test `uiauthtest.js` + `socinaitest.js`) ở `<workspace>/socin-studio/ui-key` (mode 600). `start.command` mở trang kèm `?k=<mã>`; server đặt cookie `socin_ui` (HttpOnly, SameSite=Strict) rồi bỏ `k` khỏi địa chỉ. Chương trình khác trên máy, kể cả AI đang nối qua cổng MCP, không tự nâng quyền cổng hay đọc mã khoá cổng được. `node server.js` in sẵn địa chỉ có mã.
 - Lệnh thay đổi lớn luôn hỏi trước.
+- **Chú thích lệnh MCP** (`public/aicore.js` `toolHints`, test `hinttest.js`): mỗi lệnh khai đủ `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint` theo hành vi thật (ví dụ `vps_deploy`, `desktop_click` có thể phá huỷ); cổng MCP trả đúng 4 chú thích, model không nhận trường này. Thêm lệnh mới thì khai chú thích và thêm một dòng vào bảng trong `hinttest.js`.
+- **Không ghép đầu vào vào lệnh shell** (`syscmd.js`, test `syscmdtest.js`, `selftest.js`): S Test Hub gọi `git` với URL và nhánh là tham số riêng (trước đây URL có dấu nháy chạy được lệnh chèn); tìm chương trình trong PATH, `gh auth token`, quét cổng `lsof` gọi thẳng chương trình. Shell chỉ còn ở lệnh cố định của Test Hub (npm/pip/go) và lệnh mở app người dùng tự đặt trong `config.json`.
 - Báo lỗ hổng: xem [SECURITY.md](SECURITY.md).
 
 ## Phát triển
